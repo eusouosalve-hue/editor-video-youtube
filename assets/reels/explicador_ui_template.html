@@ -1,0 +1,375 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      /* Gramática da referência viral (UI escura, painéis empilhados, legenda corrida, títulos condensados com sobrescrito mono,
+         chips numerados, abas de passo, cartão branco de virada, recapitulação, campo de comentário) aplicada ao tema da narração:
+         criar conteúdo / começar a gravar. Tokens: fundo #0a0a14, cartão #13131f, linha #2a2a40, roxo da IA, vermelho REC, verde OK. */
+      @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.ttf"); }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/Inter.ttf"); font-weight: 100 900; }
+      @font-face { font-family: "Mono"; src: url("assets/fonts/JetBrainsMono.ttf"); font-weight: 100 900; }
+      @font-face { font-family: "Serif"; src: url("assets/fonts/InstrumentSerif-Italic.ttf"); }
+      :root { --bg: #0a0a14; --card: #13131f; --line: #2a2a40; --mut: #8b8ba7; --ai: #7c6cff; --rec: #ff3b4a; --ok: #2bd97c; --y: #ffd23f; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: var(--bg); }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: radial-gradient(ellipse 80% 50% at 50% 30%, #17142e 0, var(--bg) 70%); }
+      .grain { position: absolute; inset: 0; opacity: .5; background-image: linear-gradient(rgba(255,255,255,.025) 2px, transparent 2px), linear-gradient(90deg, rgba(255,255,255,.025) 2px, transparent 2px); background-size: 60px 60px; }
+      /* painel de baixo (B-roll): rosto enquadrado por object-position, câmera na GPU (anti-jitter) */
+      #panB { position: absolute; left: 60px; top: 930px; width: 960px; height: 560px; border-radius: 30px; overflow: hidden; background: #000; border: 3px solid var(--line); box-shadow: 0 30px 80px rgba(0,0,0,.6); }
+      #panB video, #panB img { position: absolute; left: 0; top: 0; width: 960px; height: 560px; object-fit: cover; will-change: transform; backface-visibility: hidden; transform: translateZ(0); }
+      #panB2 { position: absolute; left: 60px; top: 330px; width: 960px; height: 440px; border-radius: 30px; overflow: hidden; background: #000; border: 3px solid var(--line); opacity: 0; z-index: 3; }
+      #panB2 video { position: absolute; left: 0; top: 0; width: 960px; height: 440px; object-fit: cover; object-position: 50% 30%; }
+      #full { position: absolute; inset: 0; z-index: 1; }
+      #full video { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; will-change: transform; transform: translateZ(0); }
+      .thumb { position: absolute; width: 190px; height: 190px; border-radius: 22px; object-fit: cover; z-index: 6; }
+      #gfx { position: absolute; inset: 0; z-index: 5; pointer-events: none; }
+      canvas.fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      .mono { font-family: "Mono"; font-weight: 700; }
+      .h { font-family: "Anton", sans-serif; text-transform: uppercase; line-height: 1; color: #fff; letter-spacing: 1px; }
+      .eb { font-family: "Mono"; font-weight: 700; font-size: 30px; letter-spacing: 4px; color: var(--ai); text-transform: uppercase; }
+      .ai { color: var(--ai); } .rd { color: var(--rec); } .okc { color: var(--ok); } .yy { color: var(--y); }
+      /* barra de tempo (fio condutor: os "60 segundos") */
+      #tbar { position: absolute; left: 60px; top: 246px; width: 960px; height: 56px; opacity: 0; }
+      #tbar .lb { position: absolute; left: 0; top: 0; display: flex; align-items: center; gap: 12px; font-family: "Mono"; font-weight: 800; font-size: 34px; color: #fff; }
+      #tbar .lb i { display: block; width: 20px; height: 20px; border-radius: 50%; background: var(--rec); }
+      #tbar .tr { position: absolute; left: 230px; right: 0; top: 16px; height: 12px; border-radius: 6px; background: #22223a; overflow: hidden; }
+      #tfill { width: 100%; height: 100%; background: linear-gradient(90deg, var(--ai), #b3a8ff); transform-origin: 0 50%; }
+      /* painel de cima (cartão de UI) */
+      #panA { position: absolute; left: 60px; top: 330px; width: 960px; height: 440px; border-radius: 30px; background: var(--card); border: 3px solid var(--line); opacity: 0; overflow: hidden; box-shadow: 0 30px 80px rgba(0,0,0,.5); }
+      #panA .bar { position: absolute; left: 0; top: 0; right: 0; height: 64px; border-bottom: 2px solid var(--line); display: flex; align-items: center; gap: 12px; padding-left: 26px; }
+      #panA .bar b { width: 16px; height: 16px; border-radius: 50%; background: #3a3a55; }
+      #fname { margin-left: 16px; font-family: "Mono"; font-weight: 700; font-size: 26px; color: var(--mut); }
+      .blk { position: absolute; left: 0; top: 64px; width: 960px; height: 376px; opacity: 0; }
+      .row { position: absolute; left: 44px; display: flex; align-items: center; gap: 24px; font-family: "Anton"; font-size: 60px; color: #fff; text-transform: uppercase; opacity: 0; white-space: nowrap; }
+      .row .bx { width: 62px; height: 62px; border-radius: 14px; border: 5px solid #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+      .row .bx svg { width: 44px; height: 44px; opacity: 0; }
+      .row .st { position: absolute; left: 88px; right: -10px; top: 50%; height: 10px; margin-top: -5px; background: var(--rec); border-radius: 5px; transform-origin: 0 50%; transform: scaleX(0); }
+      .num { display: inline-flex; width: 80px; height: 80px; border-radius: 18px; background: #22223a; border: 3px solid var(--line); align-items: center; justify-content: center; font-family: "Anton"; font-size: 54px; color: var(--mut); flex: none; }
+      .tag { display: inline-block; padding: 6px 18px; border-radius: 12px; background: #22223a; font-family: "Mono"; font-weight: 800; font-size: 30px; color: var(--mut); }
+      .bub { position: absolute; padding: 18px 26px; border-radius: 26px; font-family: "Inter"; font-weight: 700; font-size: 36px; line-height: 1.3; opacity: 0; }
+      .bub.me { right: 36px; background: var(--ai); color: #fff; border-bottom-right-radius: 6px; }
+      .bub.ia { left: 36px; background: #22223a; color: #fff; border-bottom-left-radius: 6px; }
+      #tabs { position: absolute; right: 26px; top: 16px; display: flex; gap: 8px; }
+      #tabs span { width: 56px; height: 30px; border-radius: 8px; background: #22223a; border: 2px solid var(--line); }
+      #term { font-family: "Mono"; font-weight: 700; font-size: 44px; line-height: 1.45; color: #e7e5ff; white-space: pre; padding: 34px 44px; }
+      #tl .trk { position: absolute; left: 50px; height: 70px; border-radius: 12px; }
+      #ph { position: absolute; left: 50px; top: 60px; width: 8px; height: 250px; background: var(--rec); box-shadow: 0 0 18px rgba(255,59,74,.9); }
+      .cut { position: absolute; top: 60px; width: 8px; height: 250px; background: #fff; opacity: 0; }
+      #reachBar { position: absolute; left: 50px; top: 190px; width: 860px; height: 70px; padding: 8px; border-radius: 16px; background: #0b0b16; border: 3px solid var(--line); }
+      #rfill { width: 100%; height: 100%; border-radius: 9px; background: linear-gradient(90deg, var(--ai), var(--ok)); transform-origin: 0 50%; }
+      .chip { position: absolute; padding: 14px 30px; border-radius: 18px; background: #22223a; border: 3px solid var(--ai); color: #fff; font-family: "Anton"; font-size: 58px; opacity: 0; text-transform: uppercase; }
+      .streak { position: absolute; left: 50px; top: 210px; display: flex; gap: 14px; }
+      .streak span { width: 108px; height: 108px; border-radius: 18px; background: #22223a; border: 3px solid var(--line); display: flex; align-items: center; justify-content: center; }
+      .streak span svg { width: 66px; height: 66px; opacity: 0; }
+      /* legenda corrida (entre os painéis) */
+      #caps { position: absolute; left: 60px; top: 796px; width: 960px; height: 120px; z-index: 6; }
+      .ln { position: absolute; left: 0; top: 0; width: 960px; text-align: center; font-family: "Inter"; font-weight: 800; font-size: 50px; line-height: 1.18; color: #fff; opacity: 0; visibility: hidden; }
+      .ln span { opacity: .14; }
+      /* telas cheias */
+      .scr { position: absolute; inset: 0; opacity: 0; z-index: 7; }
+      #cover .ic, #imp .ic, #wait .ic { position: absolute; left: 485px; width: 110px; height: 110px; border-radius: 28px; display: flex; align-items: center; justify-content: center; }
+      #cover .ic { top: 318px; background: var(--rec); box-shadow: 0 0 60px rgba(255,59,74,.55); }
+      .ic i { display: block; width: 46px; height: 46px; border-radius: 50%; background: #fff; }
+      #cover .eb { position: absolute; left: 0; width: 1080px; top: 452px; text-align: center; }
+      #cover .t { position: absolute; left: 0; width: 1080px; top: 506px; text-align: center; font-size: 146px; line-height: .98; }
+      #white { background: #f4f4f7; }
+      #white .eb { position: absolute; left: 0; width: 1080px; top: 520px; text-align: center; color: var(--rec); font-size: 40px; }
+      #white .t { position: absolute; left: 0; width: 1080px; top: 590px; text-align: center; font-size: 200px; line-height: .96; color: #0a0a14; }
+      #xrow { position: absolute; left: 0; width: 1080px; top: 1060px; display: flex; justify-content: center; gap: 20px; }
+      #xrow span { position: relative; padding: 10px 26px 6px; border-radius: 14px; background: #fff; border: 3px solid #d7d7e0; font-family: "Anton"; font-size: 50px; color: #44445a; text-transform: uppercase; opacity: 0; }
+      #xrow span::after { content: ""; position: absolute; left: 10px; right: 10px; top: 50%; height: 8px; margin-top: -4px; background: var(--rec); transform: rotate(-7deg); }
+      #ai2 { background: radial-gradient(circle at 50% 46%, #241d5c 0, #0f0c26 42%, var(--bg) 80%); }
+      #ai2 .eb { position: absolute; left: 0; width: 1080px; top: 360px; text-align: center; }
+      #ai2 .t { position: absolute; left: 0; width: 1080px; top: 414px; text-align: center; font-size: 150px; line-height: .98; }
+      #orb { position: absolute; left: 380px; top: 830px; width: 320px; height: 320px; border-radius: 50%; background: radial-gradient(circle at 40% 36%, #efeaff 0, #a99dff 26%, #7c6cff 52%, #2b1f8a 100%); box-shadow: 0 0 140px rgba(124,108,255,.8), inset 0 0 40px rgba(255,255,255,.35); }
+      #orb b { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-family: "Anton"; font-size: 150px; color: #fff; }
+      .tool { position: absolute; padding: 14px 30px; border-radius: 18px; background: #1b1838; border: 3px solid var(--ai); color: #fff; font-family: "Mono"; font-weight: 800; font-size: 36px; opacity: 0; }
+      #imp { background: radial-gradient(ellipse at 50% 42%, #1c1838 0, var(--bg) 70%); }
+      #imp .ic, #wait .ic { top: 560px; background: var(--y); }
+      #imp .ic i { background: #0a0a14; width: 18px; height: 70px; border-radius: 9px; }
+      #imp .eb, #wait .eb { position: absolute; left: 0; width: 1080px; top: 700px; text-align: center; color: var(--y); }
+      #imp .t, #wait .t { position: absolute; left: 0; width: 1080px; top: 760px; text-align: center; font-size: 190px; line-height: .96; }
+      #wait .ic { background: var(--rec); }
+      #wait .cnt { position: absolute; left: 0; width: 1080px; top: 1180px; text-align: center; font-family: "Mono"; font-weight: 800; font-size: 120px; color: var(--rec); }
+      #recap, #wait { background: radial-gradient(ellipse 80% 50% at 50% 30%, #17142e 0, var(--bg) 70%); }
+      #recap .eb { position: absolute; left: 90px; top: 380px; }
+      #recap .t { position: absolute; left: 90px; top: 430px; font-size: 120px; }
+      .rc { position: absolute; left: 60px; width: 960px; height: 230px; border-radius: 30px; background: var(--card); border: 3px solid var(--line); opacity: 0; }
+      .rc .n { position: absolute; left: 250px; top: 36px; }
+      .rc .x { position: absolute; left: 250px; top: 112px; font-family: "Anton"; font-size: 76px; color: #fff; text-transform: uppercase; white-space: nowrap; }
+      #rec .vf { position: absolute; inset: 0; }
+      #rec .t { position: absolute; left: 0; width: 1080px; top: 330px; text-align: center; font-size: 124px; line-height: .98; text-shadow: 0 8px 40px rgba(0,0,0,.7); }
+      #recShade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,10,20,.82) 0, rgba(10,10,20,.25) 40%, rgba(10,10,20,.1) 60%, rgba(10,10,20,.55) 100%); }
+      #cta { background: rgba(10,10,20,.9); }
+      #cta .q { position: absolute; left: 80px; width: 920px; top: 640px; text-align: center; font-family: "Inter"; font-weight: 800; font-size: 80px; line-height: 1.15; color: #fff; }
+      #inp { position: absolute; left: 80px; top: 960px; width: 920px; height: 140px; border-radius: 30px; background: var(--card); border: 3px solid var(--ai); display: flex; align-items: center; padding: 0 30px; gap: 20px; box-shadow: 0 0 60px rgba(124,108,255,.35); }
+      #inp .av { width: 76px; height: 76px; border-radius: 50%; background: var(--ai); flex: none; }
+      #itx { flex: 1; font-family: "Mono"; font-weight: 800; font-size: 52px; color: #fff; }
+      #inp .snd { padding: 14px 26px; border-radius: 16px; background: var(--y); color: #000; font-family: "Inter"; font-weight: 900; font-size: 34px; }
+      #flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 9; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DUR__" data-width="1080" data-height="1920">
+      <div class="grain"></div>
+      <div id="full">
+__FULLVIDEOS__
+      </div>
+      <div id="panB">
+__VIDEOS__
+        <img id="loopImg" src="assets/media/poster.jpg" alt="" style="opacity: 0" />
+        <canvas id="vfB" width="960" height="560" style="position: absolute; left: 0; top: 0; width: 960px; height: 560px"></canvas>
+        <div id="loadB" style="position: absolute; left: 40px; bottom: 34px; width: 880px; opacity: 0; padding: 18px 26px; border-radius: 20px; background: rgba(10,10,20,.88); border: 3px solid #fff; font-family: Mono; font-weight: 800; font-size: 32px; color: #fff">
+          ENTRANDO NA INTERNET... <span id="lpct">0%</span><div style="margin-top: 12px; height: 22px; border-radius: 6px; background: #22223a; overflow: hidden"><div id="lfill" style="width: 100%; height: 100%; background: var(--y); transform-origin: 0 50%"></div></div></div>
+        <div id="magB" style="position: absolute; inset: 0; opacity: 0"><div style="position: absolute; left: 24px; top: 24px; right: 24px; bottom: 24px; border: 10px solid #f3efe6"></div>
+          <div style="position: absolute; left: 0; width: 960px; top: 34px; text-align: center; font-family: Serif; font-size: 130px; color: #f3efe6; letter-spacing: 6px; text-shadow: 0 6px 0 rgba(0,0,0,.6)">REVISTA</div></div>
+        <div id="pillB" style="position: absolute; left: 30px; top: 26px; opacity: 0; padding: 8px 22px; border-radius: 999px; background: #fff; color: #000; font-family: Anton; font-size: 46px; text-transform: uppercase">Quem só olha o gráfico</div>
+      </div>
+      <div id="panB2">
+        <video id="v_s1" class="clip" data-start="54.55" data-duration="3.39" data-media-start="0" data-track-index="4" muted playsinline src="assets/media/s1.mp4"></video>
+        <div style="position: absolute; left: 30px; top: 26px; padding: 8px 22px; border-radius: 999px; background: var(--ok); color: #000; font-family: Anton; font-size: 46px; text-transform: uppercase">Quem faz ▲</div>
+      </div>
+      <video id="th1" class="clip thumb" data-start="58.0" data-duration="4.14" data-media-start="0" data-track-index="10" muted playsinline src="assets/media/c29.mp4" style="left: 80px; top: 640px; opacity: 0"></video>
+      <video id="th2" class="clip thumb" data-start="59.1" data-duration="3.04" data-media-start="0" data-track-index="11" muted playsinline src="assets/media/c30.mp4" style="left: 80px; top: 900px; opacity: 0"></video>
+      <video id="th3" class="clip thumb" data-start="60.7" data-duration="1.44" data-media-start="0" data-track-index="12" muted playsinline src="assets/media/c31.mp4" style="left: 80px; top: 1160px; opacity: 0; object-position: 50% 28%"></video>
+      <div id="gfx" class="clip" data-start="0" data-duration="__DUR__" data-track-index="6">
+        <div id="tbar"><div class="lb"><i></i><span id="tv">60s</span></div><div class="tr"><div id="tfill"></div></div></div>
+        <div id="panA">
+          <div class="bar"><b></b><b></b><b></b><span id="fname">checklist.txt</span><div id="tabs" style="opacity: 0">__TABS__</div></div>
+          <!-- A0: o que acham -->
+          <div class="blk" id="A0"><div class="eb" style="position: absolute; left: 44px; top: 40px">// muita gente acha</div>
+            <div class="h" style="position: absolute; left: 44px; top: 100px; font-size: 104px">Que precisa de<br /><span class="yy" id="A0d">muita coisa...</span></div></div>
+          <!-- A1: checklist -->
+          <div class="blk" id="A1">
+            <div class="row" id="r1" style="top: 40px"><div class="bx">__CHECK__</div>Câmera cara<div class="st"></div></div>
+            <div class="row" id="r2" style="top: 140px"><div class="bx">__CHECK__</div>Estúdio iluminado<div class="st"></div></div>
+            <div class="row" id="r3" style="top: 240px"><div class="bx">__CHECK__</div>Equipe inteira<div class="st"></div></div></div>
+          <!-- A2: hoje é -->
+          <div class="blk" id="A2"><div class="eb" style="position: absolute; left: 44px; top: 30px">// hoje, criar conteúdo é</div>
+            <div class="row" id="h1" style="top: 76px"><span class="num">01</span>Prático</div>
+            <div class="row" id="h2" style="top: 166px"><span class="num">02</span>Democrático</div>
+            <div class="row" id="h3" style="top: 256px"><span class="num">03</span>Interativo</div></div>
+          <!-- A3: não precisa -->
+          <div class="blk" id="A3"><div class="eb" style="position: absolute; left: 44px; top: 30px; color: var(--rec)">// você não precisa</div>
+            <div class="row" id="n1" style="top: 76px"><span class="num" style="color: var(--rec)">✕</span>Esperar<div class="st" style="left: 118px"></div></div>
+            <div class="row" id="n2" style="top: 166px"><span class="num" style="color: var(--rec)">✕</span>Equipamento perfeito<div class="st" style="left: 118px"></div></div>
+            <div class="row" id="n3" style="top: 256px"><span class="num" style="color: var(--rec)">✕</span>Vida resolvida<div class="st" style="left: 118px"></div></div></div>
+          <!-- A4: na mão -->
+          <div class="blk" id="A4"><div class="eb" style="position: absolute; left: 44px; top: 40px; color: var(--ok)">// só precisa</div>
+            <div class="h" style="position: absolute; left: 44px; top: 100px; font-size: 104px">O que você tem<br /><span class="okc" id="A4m">na mão ✓</span></div></div>
+          <!-- A5: estrutura inteira, sozinho -->
+          <div class="blk" id="A5"><div class="eb" style="position: absolute; left: 44px; top: 28px">// uma estrutura inteira</div>
+            __ROLES__</div>
+          <!-- A6: chat com a IA -->
+          <div class="blk" id="A6">
+            <div class="bub me" id="m1" style="top: 26px">tenho umas ideias soltas na cabeça...</div>
+            <div class="bub ia" id="m2" style="top: 124px">✓ Ideia lapidada</div>
+            <div class="bub ia" id="m3" style="top: 210px">✓ Tópicos organizados</div>
+            <div class="bub ia" id="m4" style="top: 296px">✓ Pronta pra gravar</div></div>
+          <!-- A7: passos da IA -->
+          <div class="blk" id="S1"><div class="eb" style="position: absolute; left: 44px; top: 26px">// analisa tendências</div>
+            <svg style="position: absolute; left: 44px; top: 80px" width="870" height="270" viewBox="0 0 870 270"><path d="M0 250H870M0 170H870M0 90H870" stroke="#22223a" stroke-width="3"/><path id="cline" d="M10 236 L150 206 L270 220 L400 150 L520 172 L650 90 L800 40" fill="none" stroke="#7c6cff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/><path id="carw" d="M754 30 L808 38 L792 92" fill="none" stroke="#7c6cff" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+          <div class="blk" id="S2"><div class="eb" style="position: absolute; left: 44px; top: 26px">// ângulos novos pro seu nicho</div>
+            <div class="chip" id="an1" style="left: 44px; top: 100px">Ângulo A</div><div class="chip" id="an2" style="left: 340px; top: 170px">Ângulo B</div><div class="chip" id="an3" style="left: 636px; top: 240px">Ângulo C</div></div>
+          <div class="blk" id="S3"><div id="term"></div></div>
+          <div class="blk" id="S4"><div class="eb" style="position: absolute; left: 44px; top: 20px">// corta e edita</div><div id="tl" style="position: absolute; inset: 0">
+            <div class="trk" style="top: 90px; width: 860px; background: linear-gradient(90deg, #ff6a3d 0 28%, #ffd23f 28% 55%, #7c6cff 55% 80%, #2bd97c 80%)"></div>
+            <div class="trk" style="top: 190px; width: 720px; background: repeating-linear-gradient(90deg, #5b5ba0 0 18px, #34345e 18px 26px)"></div>
+            <div id="ph"></div><div class="cut" id="cut1" style="left: 300px"></div><div class="cut" id="cut2" style="left: 560px"></div></div></div>
+          <div class="blk" id="S5"><div class="eb" style="position: absolute; left: 44px; top: 26px">// melhores horários</div>
+            <svg id="clock" style="position: absolute; left: 60px; top: 86px" width="260" height="260" viewBox="0 0 280 280"><circle cx="140" cy="140" r="126" fill="#0b0b16" stroke="#7c6cff" stroke-width="12"/><g fill="#fff">__TICKS__</g><line id="hh" x1="140" y1="140" x2="140" y2="76" stroke="#fff" stroke-width="16" stroke-linecap="round"/><line id="mm" x1="140" y1="140" x2="140" y2="40" stroke="#ff3b4a" stroke-width="10" stroke-linecap="round"/><circle cx="140" cy="140" r="14" fill="#fff"/></svg>
+            <div class="h" style="position: absolute; left: 380px; top: 120px; font-size: 92px">Posta na<br /><span class="ai">hora certa</span></div></div>
+          <div class="blk" id="S6"><div class="eb" style="position: absolute; left: 44px; top: 26px">// o jeito certo de postar</div>
+            <div class="h" style="position: absolute; left: 50px; top: 90px; font-size: 76px; display: flex; justify-content: space-between; width: 860px"><span>Alcance</span><span id="rpct" class="okc">12%</span></div>
+            <div id="reachBar"><div id="rfill"></div></div></div>
+          <!-- A8: o público quer -->
+          <div class="blk" id="A8"><div class="eb" style="position: absolute; left: 44px; top: 30px">// o público hoje quer</div>
+            <div class="row" id="p1" style="top: 76px"><span class="num" style="color: var(--ok)">✓</span>Autenticidade</div>
+            <div class="row" id="p2" style="top: 166px"><span class="num" style="color: var(--ok)">✓</span>Conversa real</div>
+            <div class="row" id="p3" style="top: 256px"><span class="num" style="color: var(--rec)">✕</span>Produção engessada<div class="st" style="left: 118px"></div></div></div>
+          <!-- A9: constância -->
+          <div class="blk" id="A9"><div class="eb" style="position: absolute; left: 44px; top: 30px">// quem tem</div>
+            <div class="h" style="position: absolute; left: 44px; top: 76px; font-size: 104px"><span class="okc">Constância</span> <span id="cl" style="opacity: 0">+ clareza</span></div>
+            <div class="streak">__STREAK__</div></div>
+        </div>
+        <div id="caps"></div>
+        <!-- telas cheias -->
+        <div id="cover" class="scr" style="opacity: 1">
+          <div class="ic"><i></i></div><div class="eb">// em 60 segundos</div>
+          <div class="t h">Comece a criar<br /><span class="yy">agora.</span></div></div>
+        <div id="white" class="scr"><div class="eb">// mas</div><div class="t h">Esse cenário<br /><span style="color: var(--rec)">já era.</span></div>
+          <div id="xrow"><span>Câmera cara</span><span>Estúdio</span><span>Equipe</span></div></div>
+        <div id="ai2" class="scr"><canvas id="rings" class="fx" width="1080" height="1920"></canvas>
+          <div class="eb">// + as ferramentas</div><div class="t h">De inteligência<br /><span class="ai">artificial certas</span></div>
+          <div id="orb"><b>IA</b></div>
+          <div class="tool" id="tl1" style="left: 90px; top: 1250px">roteiro</div><div class="tool" id="tl2" style="left: 400px; top: 1310px">edição</div><div class="tool" id="tl3" style="left: 720px; top: 1250px">ideias</div></div>
+        <div id="imp" class="scr"><div class="ic"><b style="font-family: Anton; font-size: 84px; color: #0a0a14">!</b></div><div class="eb">// e o mais</div><div class="t h">Importante</div></div>
+        <div id="recap" class="scr"><div class="eb">// recapitulando</div><div class="t h">O jogo virou</div>
+          <div class="rc" id="rc1" style="top: 620px"><span class="tag n">01</span><div class="x">A barreira <span class="rd">caiu</span></div></div>
+          <div class="rc" id="rc2" style="top: 880px"><span class="tag n">02</span><div class="x">Ferramentas <span class="yy">na mesa</span></div></div>
+          <div class="rc" id="rc3" style="top: 1140px"><span class="tag n">03</span><div class="x">O jogo <span class="okc">tá aberto</span></div></div></div>
+        <div id="wait" class="scr"><div class="ic"><i></i></div><div class="eb" style="color: var(--rec)">// e aí</div><div class="t h">Tá esperando<br /><span class="yy">o quê?</span></div><div class="cnt" id="wcnt">00:03</div></div>
+        <div id="rec" class="scr"><div id="recShade"></div><canvas id="vfF" class="fx" width="1080" height="1920"></canvas><div class="t h">Começa a gravar<br /><span class="rd">agora!</span></div></div>
+        <div id="cta" class="scr"><div class="q">Comenta aí se você vai começar <span class="yy">hoje</span></div>
+          <div id="inp"><div class="av"></div><div id="itx"></div><div class="snd">Enviar</div></div></div>
+      </div>
+      <div id="flash" class="clip" data-start="0" data-duration="__DUR__" data-track-index="8"></div>
+    </div>
+    <script>
+      const WORDS = __WORDS__, DUR = __DUR__, E = (s) => document.querySelector(s);
+      const LOOP = __LOOP__, COVER = 6.05, CD0 = 0.9, CD1 = 63.75;
+      const tl = gsap.timeline({ paused: true });
+      const P = { immediateRender: false };
+      gsap.set(["#panB video", "#full video"], { force3D: true }); gsap.set("#lfill", { scaleX: 0 }); gsap.set("#rfill", { scaleX: .12 });
+      // ---------- câmera dos vídeos: soco na entrada + push com easing (nunca linear), ancorado no rosto
+      document.querySelectorAll("#panB video, #full video").forEach((v) => {
+        const s = +v.dataset.start, d = +v.dataset.duration; gsap.set(v, { transformOrigin: v.dataset.origin || "50% 40%" });
+        if (v.id === "v_P0") { tl.fromTo(v, { scale: 1 }, { scale: 1.08, duration: d, ease: "power1.inOut" }, s); return; }
+        tl.fromTo(v, { scale: 1.18 }, { scale: 1.02, duration: Math.min(.26, d * .5), ease: "expo.out", ...P }, s)
+          .to(v, { scale: 1.08, duration: Math.max(.05, d - .26), ease: "power1.inOut" }, s + Math.min(.26, d * .5));
+      });
+      const flash = (t, o = .7) => tl.fromTo("#flash", { opacity: o }, { opacity: 0, duration: .16, ease: "power2.out", ...P }, t);
+      const shake = (t, a = 18, d = .26, s = "#panB, #panA") => { for (let i = 0; i < 8; i++) { const k = 1 - i / 8; tl.set(s, { x: (i % 2 ? -1 : 1) * a * k, y: ((i % 3) - 1) * a * .6 * k }, t + i * d / 8); } tl.set(s, { x: 0, y: 0 }, t + d); };
+      const ROW = (s, t) => tl.fromTo(s, { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: .16, ease: "back.out(2)", ...P }, t);
+      const POP = (s, t) => tl.fromTo(s, { opacity: 0, scale: .4 }, { opacity: 1, scale: 1, duration: .16, ease: "back.out(2.6)", ...P }, t);
+      const LIT = (s, t, c = "#7c6cff") => tl.fromTo(`${s} .num`, { backgroundColor: "#22223a", color: "#8b8ba7", scale: 1 }, { backgroundColor: c, color: "#ffffff", scale: 1.12, duration: .1, ease: "back.out(3)", ...P }, t);
+      const STRIKE = (s, t) => tl.fromTo(`${s} .st`, { scaleX: 0 }, { scaleX: 1, duration: .18, ease: "power3.out", ...P }, t).fromTo(s, { opacity: 1 }, { opacity: .55, duration: .2, ...P }, t + .18);
+      const SCR = (s, a, b) => { tl.set(s, { opacity: 1 }, a); if (b) tl.set(s, { opacity: 0 }, b); };
+      const BIG = (s, t) => tl.fromTo(s, { opacity: 0, scale: 1.5, filter: "blur(18px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: .22, ease: "power3.out", ...P }, t);
+      // blocos do painel A: [id, início, fim, nome do arquivo]
+      const BL = [["A0", 6.05, 7.75, "o_que_acham.txt"], ["A1", 7.75, 12.15, "checklist.txt"], ["A2", 13.86, 18.35, "hoje.txt"], ["A3", 18.35, 22.35, "nao_precisa.txt"],
+        ["A4", 22.35, 23.95, "so_precisa.txt"], ["A5", 26.55, 29.05, "equipe.txt"], ["A6", 29.05, 33.35, "chat • IA"], ["S1", 33.35, 34.75, "IA • passo 1/6"], ["S2", 34.75, 36.85, "IA • passo 2/6"],
+        ["S3", 36.85, 38.95, "IA • passo 3/6"], ["S4", 38.95, 40.65, "IA • passo 4/6"], ["S5", 40.65, 42.95, "IA • passo 5/6"], ["S6", 42.95, 46.25, "IA • passo 6/6"],
+        ["A8", 47.55, 52.95, "o_publico_quer.txt"], ["A9", 52.95, 54.55, "rotina.txt"]];
+      BL.forEach(([id, a, b, fn], i) => {
+        tl.fromTo(`#${id}`, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .18, ease: "power3.out", ...P }, a).set(`#${id}`, { opacity: 0 }, b);
+        tl.call(() => { E("#fname").textContent = fn; }, null, a + .001);
+      });
+      tl.call(() => { E("#fname").textContent = "o_que_acham.txt"; }, null, 0);
+      // painel A visível fora das telas cheias
+      [[6.05, 12.15], [13.86, 23.95], [26.55, 46.25], [47.55, 54.55]].forEach(([a, b]) => { tl.fromTo("#panA", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .2, ease: "power3.out", ...P }, a).set("#panA", { opacity: 0 }, b); });
+      tl.set("#tabs", { opacity: 1 }, 33.35).set("#tabs", { opacity: 0 }, 46.25);
+      [33.35, 34.75, 36.85, 38.95, 40.65, 42.95].forEach((t, i) => tl.fromTo(`#tb${i}`, { backgroundColor: "#22223a" }, { backgroundColor: "#7c6cff", duration: .1, ...P }, t));
+      // ---------- barra dos 60 s
+      tl.set("#tbar", { opacity: 1 }, COVER).set("#tbar", { opacity: 0 }, CD1);
+      const cd = { v: 60 }; tl.fromTo(cd, { v: 60 }, { v: 0, duration: CD1 - CD0, ease: "none", ...P, onUpdate: () => { E("#tv").textContent = Math.ceil(cd.v) + "s"; gsap.set("#tfill", { scaleX: cd.v / 60 }); } }, CD0);
+      // ---------- capa (quadro 0 pronto) e P0 no painel B
+      tl.fromTo("#cover .ic", { scale: 1 }, { scale: 1.12, duration: .2, yoyo: true, repeat: 1, ease: "sine.inOut", ...P }, .9);
+      tl.fromTo("#cover .yy", { scale: 1 }, { scale: 1.08, duration: .18, yoyo: true, repeat: 1, ease: "sine.inOut", ...P }, 4.5);
+      tl.fromTo("#cover .ic i", { opacity: 1 }, { opacity: .25, duration: .25, yoyo: true, repeat: 9, ease: "none", ...P }, 1.2);
+      tl.to("#cover", { opacity: 0, y: -40, duration: .16, ease: "power2.in" }, COVER - .1);
+      // ---------- A0/A1: o que acham que precisa
+      tl.fromTo("#A0d", { opacity: 0 }, { opacity: 1, duration: .14, ...P }, 7.3);
+      [["#r1", 7.85], ["#r2", 8.75], ["#r3", 9.95]].forEach(([r, t]) => { ROW(r, t); tl.fromTo(`${r} svg`, { opacity: 0, scale: 2 }, { opacity: 1, scale: 1, duration: .12, ease: "power4.in", ...P }, t + .3); });
+      tl.fromTo("#loadB", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .16, ease: "back.out(2)", ...P }, 10.9).set("#loadB", { opacity: 0 }, 12.15);
+      const ld = { v: 0 }; tl.fromTo(ld, { v: 0 }, { v: 12, duration: .7, ease: "power2.out", ...P, onUpdate: () => { E("#lpct").textContent = Math.round(ld.v) + "%"; gsap.set("#lfill", { scaleX: ld.v / 100 }); } }, 11.0);
+      // ---------- MAS: cartão branco (a música para)
+      tl.set("#white", { opacity: 1, rotationY: 0, x: 0 }, 12.15); flash(12.15, .9);
+      tl.fromTo("#white .eb", { opacity: 0, y: 20 }, { opacity: 1, y: 0, duration: .1, ...P }, 12.16);
+      tl.fromTo("#white .t", { opacity: 0, scale: 1.6, filter: "blur(20px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: .2, ease: "power3.out", ...P }, 12.4);
+      tl.fromTo("#white .t span", { opacity: 0 }, { opacity: 1, duration: .05, ...P }, 13.08);
+      tl.fromTo("#xrow span", { opacity: 0, y: 30 }, { opacity: 1, y: 0, duration: .12, stagger: .08, ease: "back.out(2)", ...P }, 13.3);
+      tl.to("#white", { rotationY: -70, x: -500, opacity: 0, duration: .17, ease: "power3.in" }, 13.66);
+      // ---------- hoje é 01 02 03
+      ROW("#h1", 14.9); LIT("#h1", 15.0); ROW("#h2", 15.5); LIT("#h2", 15.6, "#ff3b4a"); ROW("#h3", 16.5); LIT("#h3", 16.6, "#2bd97c"); shake(15.05, 8, .16, "#panA"); shake(16.65, 8, .16, "#panA");
+      // ---------- não precisa
+      ROW("#n1", 18.6); STRIKE("#n1", 19.25); ROW("#n2", 19.68); STRIKE("#n2", 20.25); ROW("#n3", 20.9); STRIKE("#n3", 21.55);
+      tl.fromTo("#A4m", { scale: 1 }, { scale: 1.1, duration: .14, yoyo: true, repeat: 1, ...P }, 23.6);
+      // ---------- IA (tela cheia)
+      SCR("#ai2", 23.95, 26.55); flash(23.97, .5);
+      tl.fromTo("#ai2 .eb", { opacity: 0 }, { opacity: 1, duration: .1, ...P }, 23.98); BIG("#ai2 .t", 24.55);
+      tl.fromTo("#orb", { scale: 0, rotation: -40 }, { scale: 1, rotation: 0, duration: .3, ease: "back.out(2)", ...P }, 25.0).to("#orb", { scale: 1.05, duration: .25, yoyo: true, repeat: 3, ease: "sine.inOut" }, 25.3);
+      POP("#tl1", 25.4); POP("#tl2", 25.55); POP("#tl3", 25.7);
+      // ---------- estrutura inteira → sozinho
+      document.querySelectorAll(".role").forEach((r, i) => { ROW(r, 26.75 + i * .14); tl.fromTo(r.querySelector(".who"), { backgroundColor: "#22223a", color: "#8b8ba7" }, { backgroundColor: "#7c6cff", color: "#ffffff", duration: .1, ...P }, 28.1 + i * .06); tl.call(() => { r.querySelector(".who").textContent = "VOCÊ"; }, null, 28.1 + i * .06); tl.call(() => { r.querySelector(".who").textContent = "?"; }, null, 26.6); });
+      shake(28.15, 10, .2, "#panA"); flash(28.12, .25);
+      // ---------- chat com a IA
+      POP("#m1", 29.2); POP("#m2", 30.0); POP("#m3", 30.62); POP("#m4", 32.4);
+      // ---------- passos da IA
+      gsap.set("#cline", { strokeDasharray: 1000, strokeDashoffset: 1000 }); gsap.set("#carw", { opacity: 0 });
+      tl.fromTo("#cline", { strokeDashoffset: 1000 }, { strokeDashoffset: 0, duration: .8, ease: "power2.out", ...P }, 33.6).fromTo("#carw", { opacity: 0 }, { opacity: 1, duration: .05, ...P }, 34.3);
+      POP("#an1", 35.1); POP("#an2", 35.4); POP("#an3", 35.7);
+      const TT = "// roteiro.txt\n1. gancho\n2. desenvolvimento\n3. chamada final", ty = { v: 0 };
+      tl.fromTo(ty, { v: 0 }, { v: TT.length, duration: 1.6, ease: "none", ...P, onUpdate: () => { E("#term").textContent = TT.slice(0, Math.round(ty.v)) + (ty.v < TT.length ? "▌" : ""); } }, 37.0);
+      tl.fromTo("#ph", { x: 0 }, { x: 800, duration: 1.6, ease: "power1.inOut", ...P }, 39.0);
+      tl.fromTo("#cut1", { opacity: 0, scaleY: 1.4 }, { opacity: 1, scaleY: 1, duration: .08, ...P }, 39.05).fromTo("#cut2", { opacity: 0, scaleY: 1.4 }, { opacity: 1, scaleY: 1, duration: .08, ...P }, 39.55);
+      gsap.set(["#hh", "#mm"], { transformOrigin: "50% 100%" });
+      tl.fromTo("#mm", { rotation: 0 }, { rotation: 720, duration: .95, ease: "power2.inOut", ...P }, 42.0).fromTo("#hh", { rotation: 0 }, { rotation: 60, duration: .95, ease: "power2.inOut", ...P }, 42.0);
+      const rc = { v: 12 }; tl.fromTo(rc, { v: 12 }, { v: 100, duration: .9, ease: "power2.out", ...P, onUpdate: () => { E("#rpct").textContent = Math.round(rc.v) + "%"; gsap.set("#rfill", { scaleX: rc.v / 100 }); } }, 44.6);
+      // ---------- O MAIS IMPORTANTE (a música para)
+      SCR("#imp", 46.25, 47.55); flash(46.27, .5);
+      tl.fromTo("#imp .ic", { scale: 0 }, { scale: 1, duration: .2, ease: "back.out(2.4)", ...P }, 46.3);
+      tl.fromTo("#imp .eb", { opacity: 0 }, { opacity: 1, duration: .1, ...P }, 46.32); BIG("#imp .t", 46.68); flash(46.8, .35);
+      // ---------- o público quer
+      ROW("#p1", 48.75); LIT("#p1", 48.85, "#2bd97c"); ROW("#p2", 49.65); LIT("#p2", 49.75, "#2bd97c"); ROW("#p3", 50.85); STRIKE("#p3", 51.45); shake(51.5, 10, .2, "#panA");
+      tl.fromTo("#magB", { opacity: 0 }, { opacity: 1, duration: .12, ...P }, 50.8).set("#magB", { opacity: 0 }, 52.95);
+      // ---------- constância, clareza, quem faz × quem só olha
+      document.querySelectorAll(".streak svg").forEach((s, i) => tl.fromTo(s, { opacity: 0, scale: 2 }, { opacity: 1, scale: 1, duration: .1, ease: "power4.in", ...P }, 53.3 + i * .1));
+      tl.fromTo("#cl", { opacity: 0 }, { opacity: 1, duration: .1, ...P }, 54.0);
+      tl.fromTo("#panB2", { opacity: 0, y: -40 }, { opacity: 1, y: 0, duration: .2, ease: "power3.out", ...P }, 54.55).set("#panB2", { opacity: 0 }, 57.95);
+      tl.fromTo("#pillB", { opacity: 0, scale: .5 }, { opacity: 1, scale: 1, duration: .16, ease: "back.out(2.4)", ...P }, 56.2).set("#pillB", { opacity: 0 }, 57.95);
+      // ---------- recapitulando (tela cheia com miniaturas)
+      SCR("#recap", 57.95, 62.15); flash(57.97, .4);
+      tl.fromTo("#recap .eb", { opacity: 0 }, { opacity: 1, duration: .1, ...P }, 57.98); BIG("#recap .t", 58.0);
+      [["#rc1", "#th1", 58.05], ["#rc2", "#th2", 59.15], ["#rc3", "#th3", 60.75]].forEach(([r, th, t]) => { ROW(r, t); tl.fromTo(th, { opacity: 0, scale: .5 }, { opacity: 1, scale: 1, duration: .18, ease: "back.out(2)", ...P }, t + .05).set(th, { opacity: 0 }, 62.15); tl.fromTo(`${r} .n`, { backgroundColor: "#22223a", color: "#8b8ba7" }, { backgroundColor: "#7c6cff", color: "#ffffff", duration: .1, ...P }, t + .1); });
+      shake(58.55, 16, .3, "#rc1, #th1");
+      // ---------- tá esperando o quê?
+      SCR("#wait", 62.15, 63.75); tl.fromTo("#wait .ic", { scale: 0 }, { scale: 1, duration: .2, ease: "back.out(2.4)", ...P }, 62.17);
+      tl.fromTo("#wait .eb", { opacity: 0 }, { opacity: 1, duration: .1, ...P }, 62.2); BIG("#wait .t", 62.65);
+      const wc = { v: 3 }; tl.fromTo(wc, { v: 3 }, { v: 0, duration: 1.4, ease: "none", ...P, onUpdate: () => { E("#wcnt").textContent = "00:0" + Math.ceil(wc.v); } }, 62.3);
+      tl.fromTo("#wcnt", { scale: 1 }, { scale: 1.12, duration: .18, yoyo: true, repeat: 5, ease: "sine.inOut", ...P }, 62.4);
+      // ---------- REC + campo de comentário
+      tl.set(["#panB", "#panA"], { opacity: 0 }, 63.75).set("#panB", { opacity: 1 }, LOOP);
+      SCR("#rec", 63.75, 64.85); flash(63.77, .8); BIG("#rec .t", 63.8);
+      SCR("#cta", 64.85, LOOP); tl.fromTo("#cta .q", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .16, ease: "power3.out", ...P }, 64.86);
+      tl.fromTo("#inp", { opacity: 0, y: 60 }, { opacity: 1, y: 0, duration: .18, ease: "back.out(2)", ...P }, 64.95);
+      const IT = "eu vou!", it = { v: 0 }; tl.fromTo(it, { v: 0 }, { v: IT.length, duration: .4, ease: "none", ...P, onUpdate: () => { E("#itx").textContent = IT.slice(0, Math.round(it.v)) + "▌"; } }, 65.15);
+      tl.fromTo("#inp .snd", { scale: 1 }, { scale: 1.12, duration: .1, yoyo: true, repeat: 1, ...P }, 65.6);
+      // ---------- volta à capa (loop)
+      tl.set("#cover", { opacity: 1, y: 0 }, LOOP); tl.set("#loopImg", { opacity: 1 }, LOOP);
+      // ---------- legenda corrida: frase acende palavra a palavra entre os painéis
+      const skip = (w) => (w.start >= 12.1 && w.start < 13.86) || (w.start >= 23.75 && w.start < 26.5) || (w.start >= 46.2 && w.start < 47.55) || w.start >= 57.9;
+      const cw = WORDS.filter((w) => !skip(w)), lines = []; let cur = [];
+      const weak = /^(num|o|a|os|as|de|do|da|no|na|nos|nas|e|que|com|sem|para|pro|seu|sua|seus|te|uma|um|é|só|não|nem|tem|ter|quem|você)$/i;   // linha não termina em palavra solta
+      cw.forEach((w, i) => { const nx = cw[i + 1]; cur.push(w); const len = cur.map((x) => x.text).join(" ").length;
+        const hard = /[.?!]$/.test(w.text) || !nx || nx.start - w.end > .3 || (/,$/.test(w.text) && len > 14), full = len + (nx ? nx.text.length + 1 : 0) > 34;
+        if (hard) { lines.push(cur); cur = []; }
+        else if (full) { if (weak.test(w.text) && cur.length > 1) { const last = cur.pop(); lines.push(cur); cur = [last]; } else { lines.push(cur); cur = []; } } });
+      const LIM = [12.1, 23.75, 46.2, 57.9, 999];
+      lines.forEach((g, gi) => {
+        const d = document.createElement("div"); d.className = "ln"; d.id = "ln" + gi;
+        g.forEach((w, wi) => { const s = document.createElement("span"); s.id = `l${gi}w${wi}`; s.textContent = w.text + " "; d.appendChild(s); });
+        E("#caps").appendChild(d);
+        const lim = LIM.find((x) => x > g[0].start), t0 = g[0].start - .05, nx = lines[gi + 1] ? lines[gi + 1][0].start - .05 : lim, t1 = Math.min(nx, lim, g[g.length - 1].end + .6);
+        tl.set(d, { visibility: "visible", opacity: 1 }, t0).set(d, { opacity: 0, visibility: "hidden" }, t1);
+        g.forEach((w, wi) => tl.fromTo(`#l${gi}w${wi}`, { opacity: .14, color: "#ffffff" }, { opacity: 1, color: wi === g.length - 1 && /[.?!]$/.test(w.text) ? "#ffd23f" : "#ffffff", duration: .08, ...P }, Math.max(t0, w.start)));
+      });
+      tl.set({}, {}, DUR);
+      window.__timelines = window.__timelines || {}; window.__timelines["main"] = tl;
+      // ---------- efeito assinatura: visor de câmera (cantos, REC, timecode, foco) e anéis da IA, função do tempo
+      const vb = E("#vfB").getContext("2d"), vF = E("#vfF").getContext("2d"), rg = E("#rings").getContext("2d");
+      const tc = (s) => { const f = Math.floor((s % 1) * 30); s = Math.floor(s); return [Math.floor(s / 3600), Math.floor(s / 60) % 60, s % 60, f].map((x) => String(x).padStart(2, "0")).join(":"); };
+      function viewfinder(c, W, H, t, rec, fx, fy) {
+        c.lineWidth = 7; c.strokeStyle = "rgba(255,255,255,.95)"; c.shadowColor = "rgba(0,0,0,.8)"; c.shadowBlur = 8;
+        const m = 34, L = 70; [[m, m, 1, 1], [W - m, m, -1, 1], [m, H - m, 1, -1], [W - m, H - m, -1, -1]].forEach(([x, y, sx, sy]) => { c.beginPath(); c.moveTo(x, y + sy * L); c.lineTo(x, y); c.lineTo(x + sx * L, y); c.stroke(); });
+        c.shadowBlur = 0; c.fillStyle = "rgba(0,0,0,.66)"; c.fillRect(m + 20, m + 18, 420, 56);
+        if (Math.floor(t * 2) % 2 === 0 || t < .05) { c.fillStyle = "#ff3b4a"; c.beginPath(); c.arc(m + 48, m + 46, 14, 0, 7); c.fill(); }
+        c.fillStyle = "#fff"; c.font = '800 32px "Mono"'; c.textBaseline = "middle"; c.fillText("REC  " + tc(rec), m + 74, m + 48);
+        if (fx != null) { const fs = 150 + 10 * Math.sin(t * 6); c.lineWidth = 4; c.strokeStyle = "rgba(255,210,63,.9)"; c.strokeRect(fx - fs / 2, fy - fs / 2, fs, fs); }
+      }
+      function draw(t) {
+        vb.clearRect(0, 0, 960, 560); vF.clearRect(0, 0, 1080, 1920); rg.clearRect(0, 0, 1080, 1920);
+        if (t < COVER || t >= LOOP) viewfinder(vb, 960, 560, t >= LOOP ? 0 : t, t >= LOOP ? 0 : t, 450, 250);
+        if (t >= 22.35 && t < 23.95) viewfinder(vb, 960, 560, t, t - 22.35, null);
+        if (t >= 63.75 && t < 64.85) viewfinder(vF, 1080, 1920, t, t - 63.75, null);
+        if (t >= 23.95 && t < 26.55) { const q = t - 23.95; for (let i = 0; i < 4; i++) { const r = ((q * 240 + i * 130) % 520) + 180; rg.strokeStyle = `rgba(124,108,255,${Math.max(0, .6 - (r - 180) / 800)})`; rg.lineWidth = 5; rg.beginPath(); rg.arc(540, 990, r, 0, 7); rg.stroke(); } }
+      }
+      window.addEventListener("hf-seek", (e) => draw(e.detail.time));
+      document.fonts.ready.then(() => draw(0));
+      tl.seek(0);
+    </script>
+  </body>
+</html>

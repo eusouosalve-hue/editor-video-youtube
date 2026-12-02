@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.ttf"); }
+      @font-face { font-family: "Inter"; src: url("assets/fonts/Inter.ttf"); font-weight: 100 900; }
+      :root { --r: #ff1f3d; --b: #1e8bff; --y: #ffe100; --g: #2bff88; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #plate { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 1; }
+      video.v { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 2; }
+      img.fz { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; z-index: 3; }
+      .pw { position: absolute; left: 0; width: 1080px; overflow: hidden; z-index: 4; opacity: 0; }
+      .pw video { position: absolute; left: 0; width: 1080px; height: 1920px; object-fit: cover; }
+      #pt { top: 0; height: 1920px; } #pt video { top: 0; }
+      #pb { top: 800px; height: 1120px; } #pb video { top: -420px; }
+      #gfx { position: absolute; inset: 0; z-index: 7; pointer-events: none; }
+      .full { position: absolute; inset: 0; }
+      canvas.fx { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      #shade { background: linear-gradient(180deg, rgba(0,0,0,.34) 0, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 50%, rgba(0,0,0,.62) 70%, rgba(0,0,0,.72) 100%); opacity: 0; }
+      .el { position: absolute; left: 0; width: 1080px; text-align: center; opacity: 0; }
+      .h { font-family: "Anton", sans-serif; text-transform: uppercase; line-height: 1.04; color: #fff; -webkit-text-stroke: 7px #000; paint-order: stroke fill;
+        text-shadow: 0 10px 0 rgba(0,0,0,.92), 0 0 44px rgba(0,0,0,.55); letter-spacing: 1px; }
+      .r { color: var(--r); } .b { color: var(--b); } .y { color: var(--y); } .gr { color: var(--g); }
+      .stamp { display: inline-block; font-family: "Anton", sans-serif; text-transform: uppercase; line-height: 1.08; padding: 8px 38px 4px; color: #fff; background: var(--r); border: 8px solid #fff;
+        border-radius: 14px; box-shadow: 0 16px 0 rgba(0,0,0,.85), 0 0 60px rgba(255,31,61,.75); }
+      .stamp.bl { background: var(--b); box-shadow: 0 16px 0 rgba(0,0,0,.85), 0 0 60px rgba(30,139,255,.75); }
+      .stamp.ye { background: var(--y); color: #000; border-color: #000; box-shadow: 0 16px 0 rgba(0,0,0,.85); }
+      /* pôster do quadro 0 */
+      #poster { position: absolute; inset: 0; opacity: 1; }
+      #pband { position: absolute; left: 0; top: 500px; width: 1080px; height: 560px; background: radial-gradient(ellipse 72% 58% at 50% 50%, rgba(0,0,0,.92) 0, rgba(0,0,0,.82) 52%, rgba(0,0,0,0) 100%); }
+      #t1, #t2, #hookL { position: absolute; left: 0; width: 1080px; text-align: center; }
+      #t1 { top: 526px; font-size: 196px; } #t2 { top: 742px; font-size: 128px; }
+      #hookL { top: 918px; font-family: "Inter"; font-weight: 900; font-size: 45px; text-transform: uppercase; color: #fff; letter-spacing: .5px; }
+      #hookL span { display: inline-block; padding: 3px 9px; margin: 0 2px; border-radius: 9px; background: rgba(0,0,0,.72); }
+      .cap { position: absolute; }
+      .glow { position: absolute; width: 520px; height: 520px; border-radius: 50%; }
+      #gR { left: -47px; top: 965px; background: radial-gradient(circle, rgba(255,20,50,.86) 0, rgba(255,20,50,.34) 34%, rgba(255,20,50,0) 68%); }
+      #gB { left: 573px; top: 980px; background: radial-gradient(circle, rgba(25,125,255,.9) 0, rgba(25,125,255,.34) 34%, rgba(25,125,255,0) 68%); }
+      /* golpe da pílula */
+      .slam { position: absolute; inset: 0; opacity: 0; }
+      #slamR { background: radial-gradient(circle at 50% 42%, #ff3b4f 0, #d30022 36%, #5c000d 76%, #1a0004 100%); }
+      #slamB { background: radial-gradient(circle at 50% 42%, #4eb2ff 0, #0064e0 36%, #002a6e 76%, #000c24 100%); }
+      .rays { position: absolute; left: -420px; top: -100px; width: 1920px; height: 1920px; border-radius: 50%; opacity: .2;
+        background: repeating-conic-gradient(#fff 0 7deg, transparent 7deg 18deg); }
+      .bigcap { position: absolute; left: 110px; top: 330px; width: 860px; height: 400px; }
+      .sl { position: absolute; left: 0; width: 1080px; top: 790px; text-align: center; }
+      /* MAS */
+      .mas { position: absolute; inset: 0; opacity: 0; background: radial-gradient(ellipse at 50% 42%, rgba(0,0,0,.28) 0, rgba(0,0,0,.84) 74%); }
+      .mas .m { position: absolute; left: 0; width: 1080px; top: 330px; text-align: center; font-size: 500px; -webkit-text-stroke: 12px #000; }
+      .mas .s { position: absolute; left: 0; width: 1080px; top: 960px; text-align: center; font-size: 92px; }
+      /* balões */
+      .th { position: absolute; opacity: 0; padding: 18px 30px; background: #fff; color: #050505; border: 5px solid #000; border-radius: 42px; font-family: "Inter"; font-weight: 900; font-size: 39px; box-shadow: 0 10px 0 rgba(0,0,0,.8); white-space: nowrap; }
+      .th::after { content: ""; position: absolute; left: 38px; bottom: -28px; width: 28px; height: 28px; border-radius: 50%; background: #fff; border: 5px solid #000; }
+      /* notificação */
+      .notif { position: absolute; left: 70px; width: 940px; height: 216px; opacity: 0; border-radius: 42px; background: rgba(250,252,255,.98); box-shadow: 0 26px 70px rgba(0,0,0,.65), 0 0 0 6px rgba(255,255,255,.3); color: #07101f; font-family: "Inter"; }
+      .notif .ic { position: absolute; left: 30px; top: 40px; width: 136px; height: 136px; border-radius: 32px; background: linear-gradient(145deg, #2bff88, #00a84f); color: #002a12; font-family: "Anton"; font-size: 72px; text-align: center; line-height: 134px; }
+      .notif .l { position: absolute; left: 192px; top: 32px; font-size: 38px; font-weight: 700; color: #4c5a70; }
+      .notif .v2 { position: absolute; left: 190px; top: 80px; font-family: "Anton"; font-size: 104px; line-height: 1.08; color: #009a48; }
+      /* roleta */
+      #roll { top: 250px; }
+      #rollBox { position: relative; display: inline-block; width: 940px; height: 164px; overflow: hidden; margin-top: 12px; background: #fff; border: 8px solid #000; border-radius: 22px; box-shadow: 0 14px 0 rgba(0,0,0,.85); }
+      #rollList { position: absolute; left: 0; top: 0; width: 100%; }
+      #rollList div { height: 148px; line-height: 148px; font-family: "Anton"; font-size: 96px; color: #06101f; text-transform: uppercase; }
+      #timer { top: 540px; font-size: 230px; font-variant-numeric: tabular-nums; }
+      /* comparação final */
+      #cut { position: absolute; left: 0; top: 792px; width: 1080px; height: 16px; opacity: 0; background: linear-gradient(90deg, var(--r) 0 50%, var(--b) 50% 100%); box-shadow: 0 0 40px rgba(255,255,255,.65); }
+      #ou { position: absolute; left: 470px; top: 730px; width: 140px; height: 140px; border-radius: 50%; opacity: 0; background: #fff; border: 8px solid #000; color: #000; text-align: center; font-family: "Anton"; font-size: 70px; line-height: 120px; }
+      #cta { top: 1096px; }
+      #ctaBox { display: inline-flex; align-items: center; gap: 22px; padding: 20px 42px; border-radius: 26px; background: var(--y); border: 8px solid #000; box-shadow: 0 14px 0 rgba(0,0,0,.9); font-family: "Anton"; font-size: 88px; color: #000; text-transform: uppercase; }
+      /* legendas */
+      #caps { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; z-index: 8; overflow: visible; }
+      .grp { position: absolute; left: 50px; width: 900px; top: 1138px; text-align: center; opacity: 0; visibility: hidden; }
+      .w { display: inline-block; margin: 3px 5px; padding: 2px 13px 4px; border-radius: 14px; font-family: "Inter"; font-weight: 900; font-size: 68px; line-height: 1.12; text-transform: uppercase; color: #fff;
+        -webkit-text-stroke: 7px #000; paint-order: stroke fill; }
+      #flash { position: absolute; inset: 0; background: #fff; opacity: 0; z-index: 9; }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DUR__" data-width="1080" data-height="1920">
+      <img id="plate" class="clip" data-start="0" data-duration="__DUR__" data-track-index="0" src="assets/media/plate.png" alt="" />
+__VIDEOS__
+      <img id="fz1" class="clip fz" data-start="7.65" data-duration="0.6" data-track-index="3" src="assets/media/freeze1.jpg" alt="" />
+      <img id="fz2" class="clip fz" data-start="21.05" data-duration="0.45" data-track-index="3" src="assets/media/freeze2.jpg" alt="" />
+      <div id="pt" class="pw"><video id="v_p1" class="clip" data-start="31.45" data-duration="8.3" data-media-start="0" data-track-index="4" muted playsinline src="assets/media/p1.mp4"></video></div>
+      <div id="pb" class="pw"><video id="v_p2" class="clip" data-start="34.05" data-duration="5.7" data-media-start="0" data-track-index="5" muted playsinline src="assets/media/p2.mp4"></video></div>
+      <div id="gfx" class="clip" data-start="0" data-duration="__DUR__" data-track-index="6">
+        <div id="shade" class="full"></div>
+        <canvas id="rain" class="fx" width="540" height="960"></canvas>
+        <canvas id="cash" class="fx" width="1080" height="1920"></canvas>
+        <div id="poster">
+          <div id="gR" class="glow"></div><div id="gB" class="glow"></div>
+          <div id="pband"></div>
+          <div id="t1" class="h r">Ler mentes</div>
+          <div id="t2" class="h">ou <span class="b">R$ 10 mil/dia?</span></div>
+          <div id="hookL">__HOOK__</div>
+          <svg id="capR" class="cap" style="left: 88px; top: 1167px" width="250" height="116" viewBox="0 0 860 400">__CAPR__</svg>
+          <svg id="capB" class="cap" style="left: 708px; top: 1182px" width="250" height="116" viewBox="0 0 860 400">__CAPB__</svg>
+        </div>
+        <div id="slamR" class="slam"><div id="rayR" class="rays"></div><svg id="bigR" class="bigcap" viewBox="0 0 860 400">__CAPR__</svg><div class="sl h" style="font-size: 190px">Pílula<br /><span style="color: #fff">vermelha</span></div></div>
+        <div id="slamB" class="slam"><div id="rayB" class="rays"></div><svg id="bigB" class="bigcap" viewBox="0 0 860 400">__CAPB__</svg><div class="sl h" style="font-size: 190px">Pílula<br /><span style="color: #fff">azul</span></div></div>
+        <div id="e1" class="el h" style="top: 250px; font-size: 186px">Ler <span class="r">mentes</span></div>
+        <div id="th0" class="th" style="left: 60px; top: 330px">TÁ ME DEVENDO</div>
+        <div id="th1" class="th" style="left: 500px; top: 470px">QUE CABELO É ESSE</div>
+        <div id="th2" class="th" style="left: 90px; top: 640px">VOU PEDIR DEMISSÃO</div>
+        <div id="th3" class="th" style="left: 590px; top: 790px">ELE MENTIU</div>
+        <div id="th4" class="th" style="left: 130px; top: 930px">FINGE QUE NÃO VIU</div>
+        <div id="mas1" class="mas"><div class="m h r">Mas</div><div class="s h y">tem um preço</div></div>
+        <div id="mas2" class="mas"><div class="m h b">Mas</div><div class="s h y">tem um preço</div></div>
+        <div id="e2" class="el h" style="top: 250px; font-size: 128px">Todo pensamento</div>
+        <div id="e3" class="el" style="top: 420px"><span class="stamp" style="font-size: 118px">Polêmico</span></div>
+        <div id="e4" class="el" style="top: 240px"><span class="stamp" style="font-size: 168px">Sem filtro</span></div>
+        <div id="e5" class="el" style="top: 245px"><span class="stamp ye" style="font-size: 150px">@#$%&amp;!</span></div>
+        <div id="e6" class="el h" style="top: 250px; font-size: 176px">Em voz <span class="r">alta</span></div>
+        <div id="e7" class="el h y" style="top: 250px; font-size: 158px">Na mesma hora</div>
+        <div id="n1" class="notif" style="top: 300px"><div class="ic">R$</div><div class="l">Você recebeu • agora</div><div class="v2">+ R$ <span id="c1">0</span></div></div>
+        <div id="e8" class="el h y" style="top: 300px; font-size: 270px">Por dia</div>
+        <div id="e9" class="el" style="top: 250px"><span class="stamp bl" style="font-size: 142px">Automático</span></div>
+        <div id="e10" class="el h" style="top: 240px; font-size: 150px">Sem fazer <span class="y">nada</span></div>
+        <div id="n2" class="notif" style="top: 300px"><div class="ic">R$</div><div class="l">Você recebeu • agora</div><div class="v2">+ R$ 10.000</div></div>
+        <div id="e11" class="el h" style="top: 240px; font-size: 118px">A 1ª pessoa<br /><span class="y">que falar</span></div>
+        <div id="e12" class="el" style="top: 640px"><span class="stamp" style="font-size: 210px">Manda</span></div>
+        <div id="roll" class="el"><div class="h y" style="font-size: 82px">Tarefa aleatória</div><div id="rollBox"><div id="rollList">__ROLL__</div></div></div>
+        <div id="timer" class="el h">10:00</div>
+        <div id="e13" class="el" style="top: 250px"><span class="stamp" style="font-size: 170px">Obrigado</span></div>
+        <div id="e14" class="el h" style="top: 250px; font-size: 172px">A <span class="y">obedecer</span></div>
+        <div id="e15" class="el" style="top: 250px"><span class="stamp" style="font-size: 140px">Sem reclamar</span></div>
+        <div id="f1" class="el h" style="top: 520px; font-size: 118px">Ler <span class="r">mentes</span><div class="y" style="font-size: 60px; line-height: 1.08">e soltar bomba</div></div>
+        <div id="f2" class="el h" style="top: 884px; font-size: 118px">Ficar <span class="b">rico</span><div class="y" style="font-size: 60px; line-height: 1.08">e virar capacho</div></div>
+        <div id="cut"></div><div id="ou">OU</div>
+        <div id="cta" class="el"><div id="ctaBox">Comenta <svg width="132" height="62" viewBox="0 0 860 400">__CAPR__</svg> ou <svg width="132" height="62" viewBox="0 0 860 400">__CAPB__</svg></div></div>
+      </div>
+      <div id="caps" class="clip" data-start="0" data-duration="__DUR__" data-track-index="7" data-track-kind="captions"></div>
+      <div id="flash" class="clip" data-start="0" data-duration="__DUR__" data-track-index="8"></div>
+    </div>
+    <script>
+      const WORDS = __WORDS__, DUR = __DUR__, E = (s) => document.querySelector(s);
+      const tl = gsap.timeline({ paused: true });
+      const P = { immediateRender: false };
+      // ---------- vídeos: soco de zoom na entrada + push contínuo
+      document.querySelectorAll("video.v").forEach((v) => {
+        const s = +v.dataset.start, d = +v.dataset.duration;
+        tl.fromTo(v, { scale: 1.24 }, { scale: 1.02, duration: Math.min(.26, d * .5), ease: "expo.out", ...P }, s)
+          .to(v, { scale: 1.09, duration: Math.max(.05, d - .26), ease: "none" }, s + Math.min(.26, d * .5));
+      });
+      const flash = (t, o = .85) => tl.fromTo("#flash", { opacity: o }, { opacity: 0, duration: .16, ease: "power2.out", ...P }, t);
+      const shake = (t, a = 24, d = .3) => { for (let i = 0; i < 8; i++) { const k = 1 - i / 8; tl.set("video.v, img.fz, #plate", { x: (i % 2 ? -1 : 1) * a * k, y: ((i % 3) - 1) * a * .7 * k }, t + i * d / 8); } tl.set("video.v, img.fz, #plate", { x: 0, y: 0 }, t + d); };
+      const IN = (s, a, b, y = 54) => { tl.fromTo(s, { opacity: 0, y, scale: .78 }, { opacity: 1, y: 0, scale: 1, duration: .14, ease: "back.out(2.8)", ...P }, a); if (b) tl.set(s, { opacity: 0 }, b); };
+      const SLAM = (s, a, b, r = -3) => { tl.fromTo(s, { opacity: 0, scale: 2.5, rotation: r - 8 }, { opacity: 1, scale: 1, rotation: r, duration: .12, ease: "power4.in", ...P }, a); if (b) tl.set(s, { opacity: 0 }, b); };
+      // ---------- pôster: pronto no quadro 0, sem fade nem flash
+      gsap.set("#plate", { transformOrigin: "50% 42%" }); gsap.set("#capR", { rotation: -40, transformOrigin: "50% 50%" }); gsap.set("#capB", { rotation: 42, transformOrigin: "50% 50%" });
+      tl.fromTo("#plate", { scale: 1 }, { scale: 1.055, duration: 2.9, ease: "none" }, 0);
+      tl.fromTo(["#capR", "#capB"], { scale: 1 }, { scale: 1.12, duration: .42, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0);
+      tl.fromTo(".glow", { opacity: .78 }, { opacity: 1, duration: .42, yoyo: true, repeat: 5, ease: "sine.inOut" }, 0);
+      tl.set("#poster", { opacity: 0 }, 2.86);
+      WORDS.filter((w) => w.start < 2.8).forEach((w, i) => { tl.fromTo(`#hw${i}`, { backgroundColor: "rgba(0,0,0,.72)", color: "#ffffff", scale: 1 }, { backgroundColor: "#ffe100", color: "#000000", scale: 1.08, duration: .06, ...P }, w.start); });
+      // ---------- pílula vermelha / azul
+      const pill = (id, ray, big, t, end) => {
+        tl.set(id, { opacity: 1 }, t).set(id, { opacity: 0 }, end);
+        tl.fromTo(big, { scale: 3.4, rotation: -46, y: -120 }, { scale: 1, rotation: -24, y: 0, duration: .15, ease: "power4.in", ...P }, t).to(big, { rotation: -19, scale: 1.05, duration: end - t - .15, ease: "none" }, t + .15);
+        tl.fromTo(ray, { rotation: 0 }, { rotation: 58, duration: end - t, ease: "none", ...P }, t);
+        tl.fromTo(`${id} .sl`, { opacity: 0, scale: 1.8 }, { opacity: 1, scale: 1, duration: .1, ease: "power4.in", ...P }, t + .12);
+        flash(t + .15, .9);
+      };
+      pill("#slamR", "#rayR", "#bigR", 2.86, 4.12); pill("#slamB", "#rayB", "#bigB", 15.45, 16.55);
+      // ---------- benefício vermelho
+      IN("#e1", 4.68, 5.25);
+      [[5.42, 0], [5.78, 1], [6.15, 2], [6.55, 3], [6.95, 4]].forEach(([t, i]) => { tl.fromTo(`#th${i}`, { opacity: 0, scale: .25, rotation: i % 2 ? 7 : -7 }, { opacity: 1, scale: 1, rotation: i % 2 ? 2 : -2, duration: .17, ease: "back.out(3)", ...P }, t).set(`#th${i}`, { opacity: 0 }, 7.65); });
+      // ---------- MAS (quadro congelado, música para)
+      const mas = (id, t, end, st) => { tl.set(id, { opacity: 1 }, t).set(id, { opacity: 0 }, end);
+        tl.fromTo(`${id} .m`, { scale: 3, opacity: 0 }, { scale: 1, opacity: 1, duration: .1, ease: "power4.in", ...P }, t).to(`${id} .m`, { scale: 1.06, duration: end - t - .1, ease: "none" }, t + .1);
+        tl.fromTo(`${id} .s`, { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: .1, ease: "power3.out", ...P }, st); flash(t + .08, .75); shake(t + .08, 28, .26); };
+      mas("#mas1", 7.65, 8.25, 7.95); mas("#mas2", 21.05, 21.5, 21.22);
+      // ---------- preço vermelho
+      IN("#e2", 8.28, 9.6); SLAM("#e3", 8.78, 9.6, 3); SLAM("#e4", 9.68, 11.95, -4); shake(9.8, 14, .2);
+      SLAM("#e5", 11.98, 12.85, 4); flash(12.1, .7); shake(12.1, 34, .36);
+      SLAM("#e6", 12.9, 13.55, -2); shake(13.02, 18, .2); IN("#e7", 13.58, 15.4); shake(14.62, 16, .2);
+      // ---------- benefício azul
+      tl.fromTo("#n1", { opacity: 0, y: -360, scale: .92 }, { opacity: 1, y: 0, scale: 1, duration: .22, ease: "back.out(1.7)", ...P }, 16.72).set("#n1", { opacity: 0 }, 18.0);
+      const c = { v: 0 }; tl.fromTo(c, { v: 0 }, { v: 10000, duration: .55, ease: "power2.out", ...P, onUpdate: () => { E("#c1").textContent = Math.round(c.v).toLocaleString("pt-BR"); } }, 17.05);
+      SLAM("#e8", 18.02, 19.0, -3); shake(18.14, 18, .22); SLAM("#e9", 19.02, 19.75, 3); IN("#e10", 19.8, 21.05);
+      // ---------- preço azul
+      tl.fromTo("#n2", { opacity: 0, y: -360, scale: .92 }, { opacity: 1, y: 0, scale: 1, duration: .2, ease: "back.out(1.7)", ...P }, 22.34).to("#n2", { x: 12, duration: .04, repeat: 7, yoyo: true, ease: "none" }, 22.72).set("#n2", { opacity: 0 }, 23.45);
+      IN("#e11", 23.56, 25.42); SLAM("#e12", 25.42, 26.3, -4); flash(25.54, .7); shake(25.54, 30, .34);
+      tl.set("#roll", { opacity: 1 }, 26.3).set("#roll", { opacity: 0 }, 28.45);
+      tl.fromTo("#rollList", { y: 0 }, { y: -148 * 11, duration: .92, ease: "power3.out", ...P }, 26.32); tl.fromTo("#rollBox", { scale: 1 }, { scale: 1.08, duration: .09, yoyo: true, repeat: 1, ...P }, 27.22);
+      IN("#timer", 27.56, 28.45); const tm = { v: 600 }; tl.fromTo(tm, { v: 600 }, { v: 593, duration: .85, ease: "none", ...P, onUpdate: () => { const s = Math.ceil(tm.v); E("#timer").textContent = `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; } }, 27.6);
+      SLAM("#e13", 28.86, 29.6, -3); shake(28.98, 16, .2); IN("#e14", 29.6, 30.3); SLAM("#e15", 30.32, 31.45, 3); shake(30.44, 16, .2);
+      // ---------- comparação final
+      tl.set("#pt", { opacity: 1 }, 31.45).set("#pt", { opacity: 0 }, 39.72); flash(31.5, .6);
+      // o título começa acima da cabeça e desce para o painel quando a tela divide
+      tl.fromTo("#f1", { opacity: 0, y: -330, scale: .78 }, { opacity: 1, y: -285, scale: 1.2, duration: .14, ease: "back.out(2.8)", ...P }, 31.6)
+        .to("#f1", { y: 0, scale: 1, duration: .16, ease: "power4.out" }, 34.05).set("#f1", { opacity: 0 }, 39.72);
+      tl.fromTo("#pt", { clipPath: "inset(0 0 0% 0)" }, { clipPath: "inset(0 0 58.3% 0)", duration: .16, ease: "power4.out", ...P }, 34.05);
+      tl.fromTo("#v_p1", { y: 0 }, { y: -330, duration: .16, ease: "power4.out", ...P }, 34.05);
+      tl.fromTo("#pb", { opacity: 0, y: 1120 }, { opacity: 1, y: 0, duration: .16, ease: "power4.out", ...P }, 34.05).set("#pb", { opacity: 0 }, 39.72);
+      IN("#f2", 34.16, 39.72); tl.set("#cut", { opacity: 1 }, 34.05).set("#cut", { opacity: 0 }, 39.72);
+      tl.fromTo("#ou", { opacity: 0, scale: 3 }, { opacity: 1, scale: 1, duration: .13, ease: "power4.in", ...P }, 34.08).set("#ou", { opacity: 0 }, 39.72); flash(34.21, .55);
+      tl.fromTo("#cta", { opacity: 0, y: 70, scale: .75 }, { opacity: 1, y: 0, scale: 1, duration: .17, ease: "back.out(2.6)", ...P }, 38.25).to("#ctaBox", { scale: 1.07, duration: .2, yoyo: true, repeat: 5, ease: "sine.inOut" }, 38.5).set("#cta", { opacity: 0 }, 39.72);
+      // ---------- volta ao pôster (loop)
+      tl.set("#poster", { opacity: 1 }, 39.72); tl.set("#plate", { scale: 1, x: 0, y: 0 }, 39.72);
+      tl.set("#hookL span", { backgroundColor: "rgba(0,0,0,.72)", color: "#ffffff", scale: 1 }, 39.72);
+      tl.set(["#capR", "#capB"], { scale: 1 }, 39.72); tl.set(".glow", { opacity: .78 }, 39.72);
+      // ---------- sombra de leitura sobre as cenas
+      tl.set("#shade", { opacity: 1 }, 4.12).set("#shade", { opacity: 0 }, 15.45).set("#shade", { opacity: 1 }, 16.55).set("#shade", { opacity: 0 }, 39.72);
+      // ---------- legendas com caixa na palavra falada
+      const col = (t) => t < 15.5 ? "#ff1f3d" : t < 31.5 ? "#1e8bff" : t < 34.1 ? "#ff1f3d" : "#1e8bff";
+      // fora da legenda: o que já está gigante na tela (nome da pílula e o "MAS")
+      const big = (w) => (w.start < 4.1) || (w.start >= 15.4 && w.start < 16.5) || Math.abs(w.start - 7.72) < .05 || Math.abs(w.start - 21.14) < .05;
+      const cw = WORDS.filter((w) => !big(w) && w.start < 38.2), groups = []; let cur = [];
+      cw.forEach((w, i) => { cur.push(w); const nx = cw[i + 1]; const len = cur.map((x) => x.text).join(" ").length;
+        if (/[.?!,]$/.test(w.text) || !nx || nx.start - w.end > .22 || cur.length >= 3 || len + (nx ? nx.text.length : 0) > 18) { groups.push(cur); cur = []; } });
+      groups.forEach((g, gi) => {
+        const d = document.createElement("div"); d.className = "grp"; d.id = "g" + gi;
+        g.forEach((w, wi) => { const s = document.createElement("span"); s.className = "w"; s.id = `g${gi}w${wi}`; s.textContent = w.text.replace(/[.,]$/, ""); d.appendChild(s); });
+        E("#caps").appendChild(d);
+        const t0 = g[0].start - .04, nx = groups[gi + 1] ? groups[gi + 1][0].start - .04 : 38.22, t1 = Math.min(nx, g[g.length - 1].end + .3);
+        tl.set(d, { visibility: "visible" }, t0).fromTo(d, { opacity: 0, scale: .84 }, { opacity: 1, scale: 1, duration: .07, ease: "back.out(2.5)", ...P }, t0).set(d, { opacity: 0, visibility: "hidden" }, t1);
+        g.forEach((w, wi) => tl.fromTo(`#g${gi}w${wi}`, { backgroundColor: "rgba(0,0,0,0)", scale: 1 }, { backgroundColor: col(w.start), scale: 1.1, duration: .05, ...P }, Math.max(t0, w.start))
+          .set(`#g${gi}w${wi}`, { backgroundColor: "rgba(0,0,0,0)", scale: 1 }, Math.min(t1, wi + 1 < g.length ? g[wi + 1].start : t1)));
+      });
+      window.__timelines = window.__timelines || {}; window.__timelines["main"] = tl;
+      // ---------- chuva de código (pôster) e chuva de notas: função do tempo
+      const rc = E("#rain").getContext("2d"), cc = E("#cash").getContext("2d");
+      const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+      const CH = "0123456789ABCDEFZ:.=*+<>";
+      function draw(t) {
+        rc.clearRect(0, 0, 540, 960); cc.clearRect(0, 0, 1080, 1920);
+        if (t < 2.86 || t >= 39.72) { rc.font = '700 15px "Inter"'; rc.textAlign = "center";
+          for (let c = 0; c < 30; c++) { if (c > 8 && c < 21) continue; const sp = 8 + hash(c, 1) * 14, tr = 9 + Math.floor(hash(c, 3) * 15), hd = (t * sp + hash(c, 2) * 70) % 72;
+            for (let k = 0; k < tr; k++) { const r = Math.floor(hd) - k; if (r < 0 || r > 58 || (r >= 30 && r <= 45)) continue; rc.fillStyle = k ? `rgba(43,255,136,${.62 * (1 - k / tr)})` : "rgba(220,255,235,.9)"; rc.fillText(CH[Math.floor(hash(c * 31 + r, Math.floor(t * 6)) * CH.length)], c * 18 + 9, r * 16); } } }
+        if (t >= 18 && t < 21.05) { const q = t - 16.6;   // poucas notas e nas laterais: rosto e legenda ficam livres
+          for (let i = 0; i < 20; i++) { const sp = 620 + hash(i, 1) * 760, sx = hash(i, 2), x = (sx < .5 ? sx * 560 - 20 : 820 + (sx - .5) * 560) + Math.sin(q * 2 + i) * 30, y = (hash(i, 3) * 2200 + q * sp) % 2200 - 150, a = q * (1.4 + hash(i, 4) * 2.6) + i, sq = Math.cos(a * 1.6), w = 150, h = 72;
+            cc.save(); cc.translate(x, y); cc.rotate(a * .55); cc.scale(1, Math.max(.12, Math.abs(sq)));
+            cc.fillStyle = sq > 0 ? "#2fbf63" : "#1f9c4d"; cc.fillRect(-w / 2, -h / 2, w, h); cc.strokeStyle = "#d9ffe6"; cc.lineWidth = 4; cc.strokeRect(-w / 2 + 6, -h / 2 + 6, w - 12, h - 12);
+            cc.fillStyle = "#eafff1"; cc.font = '38px "Anton"'; cc.textAlign = "center"; cc.textBaseline = "middle"; cc.fillText("R$", 0, 2); cc.restore(); } }
+      }
+      window.addEventListener("hf-seek", (e) => draw(e.detail.time));
+      document.fonts.ready.then(() => draw(0));
+      tl.seek(0);
+    </script>
+  </body>
+</html>

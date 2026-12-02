@@ -1,0 +1,219 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=1080, height=1920" />
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"></script>
+    <style>
+      @font-face { font-family: "Anton"; src: url("assets/fonts/Anton-Regular.ttf"); }
+      :root { --red: #ff3442; --blue: #3a8bff; --green: #3dff7c; --ink: #f4f6f4; }
+      * { margin: 0; padding: 0; box-sizing: border-box; }
+      html, body { width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #root { position: relative; width: 1080px; height: 1920px; overflow: hidden; background: #000; }
+      #cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      #cam img { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }
+      video.broll { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; object-fit: cover; }
+      .full { position: absolute; inset: 0; pointer-events: none; }
+      #tintR { background: radial-gradient(ellipse 80% 60% at 50% 60%, rgba(255, 40, 60, 0.38), rgba(120, 0, 10, 0.55) 70%); mix-blend-mode: overlay; opacity: 0; }
+      #tintB { background: radial-gradient(ellipse 80% 60% at 50% 60%, rgba(50, 130, 255, 0.38), rgba(0, 20, 120, 0.55) 70%); mix-blend-mode: overlay; opacity: 0; }
+      #rain { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; mix-blend-mode: screen; opacity: 0.35; }
+      #shade { background: linear-gradient(180deg, rgba(0,0,0,0.78) 0%, rgba(0,0,0,0) 22%, rgba(0,0,0,0) 62%, rgba(0,0,0,0.55) 80%, rgba(0,0,0,0.92) 100%); }
+      #vig { background: radial-gradient(ellipse 85% 70% at 50% 45%, rgba(0,0,0,0) 55%, rgba(0,0,0,0.6) 100%); }
+      #flash { background: #eafff0; opacity: 0; }
+      #glitch { opacity: 0; mix-blend-mode: screen;
+        background: repeating-linear-gradient(0deg, rgba(61,255,124,0.0) 0px, rgba(61,255,124,0.0) 22px, rgba(61,255,124,0.55) 22px, rgba(61,255,124,0.55) 26px, rgba(255,0,140,0.0) 26px, rgba(255,0,140,0.0) 61px, rgba(255,0,140,0.35) 61px, rgba(255,0,140,0.35) 64px); }
+      /* título do formato (igual ao viral): Anton cinza metálico */
+      #title { position: absolute; left: 0; width: 1080px; top: 700px; text-align: center; font-family: "Anton", sans-serif;
+        font-size: 150px; line-height: 1.08; text-transform: uppercase; letter-spacing: 1px; }
+      #title span { background: linear-gradient(180deg, #ffffff 0%, #d7dbd8 45%, #8f9592 100%); -webkit-background-clip: text; background-clip: text;
+        color: transparent; filter: drop-shadow(0 8px 0 rgba(0,0,0,0.85)) drop-shadow(0 0 28px rgba(61,255,124,0.25)); display: inline-block; padding-top: 0.16em; margin-top: -0.16em; }
+      .lbl { position: absolute; left: 0; width: 1080px; text-align: center; font-family: "Anton", sans-serif; font-size: 120px; text-transform: uppercase; opacity: 0; }
+      #lblR { top: 470px; color: #ff4a55; text-shadow: 0 0 30px rgba(255,40,60,0.9), 0 6px 0 #2a0005; }
+      #lblB { top: 470px; color: #57a0ff; text-shadow: 0 0 30px rgba(50,130,255,0.9), 0 6px 0 #00113a; }
+      .term { position: absolute; left: 90px; width: 900px; top: 640px; padding: 26px 34px; border-radius: 22px; opacity: 0;
+        background: rgba(0, 12, 4, 0.78); border: 2px solid rgba(61,255,124,0.55); box-shadow: 0 0 40px rgba(61,255,124,0.25);
+        font-family: "JetBrains Mono", monospace; font-size: 50px; font-weight: 700; color: var(--green); text-align: center; }
+      .term .p { color: #9dffbe; opacity: 0.8; font-size: 30px; display: block; margin-bottom: 10px; letter-spacing: 4px; }
+      .card { position: absolute; left: 90px; width: 900px; border-radius: 34px; opacity: 0; text-align: center;
+        background: rgba(8, 8, 12, 0.72); border: 2px solid rgba(255,255,255,0.14); box-shadow: 0 30px 60px rgba(0,0,0,0.6); }
+      .card.red { border-color: rgba(255,52,66,0.7); box-shadow: 0 0 60px rgba(255,52,66,0.35), 0 30px 60px rgba(0,0,0,0.6); }
+      .card.blue { border-color: rgba(58,139,255,0.7); box-shadow: 0 0 60px rgba(58,139,255,0.35), 0 30px 60px rgba(0,0,0,0.6); }
+      .big { font-family: "Anton", sans-serif; font-size: 230px; line-height: 1; color: #fff; }
+      .small { font-family: "Inter", sans-serif; font-weight: 900; font-size: 46px; letter-spacing: 3px; text-transform: uppercase; color: #e9ecea; }
+      .chip { position: absolute; left: 0; width: 1080px; text-align: center; opacity: 0; }
+      .chip span { display: inline-block; padding: 18px 40px; border-radius: 999px; font-family: "Inter", sans-serif; font-weight: 900; font-size: 54px;
+        text-transform: uppercase; color: #fff; background: rgba(10,14,30,0.82); border: 2px solid rgba(58,139,255,0.8); box-shadow: 0 0 34px rgba(58,139,255,0.45); }
+      .chip.r span { border-color: rgba(255,52,66,0.85); box-shadow: 0 0 34px rgba(255,52,66,0.45); background: rgba(30,6,10,0.82); }
+      .half { position: absolute; top: 560px; width: 470px; height: 470px; border-radius: 34px; opacity: 0; text-align: center; padding-top: 70px; }
+      #halfR { left: 50px; background: linear-gradient(180deg, rgba(120,0,14,0.85), rgba(40,0,6,0.9)); border: 3px solid #ff3442; box-shadow: 0 0 70px rgba(255,52,66,0.5); }
+      #halfB { left: 560px; background: linear-gradient(180deg, rgba(0,40,130,0.85), rgba(0,12,44,0.9)); border: 3px solid #3a8bff; box-shadow: 0 0 70px rgba(58,139,255,0.5); }
+      .half .big { font-size: 190px; }
+      .half .small { font-size: 40px; line-height: 1.15; padding: 0 30px; }
+      #ou { position: absolute; left: 470px; top: 725px; width: 140px; height: 140px; border-radius: 70px; background: #050505; border: 3px solid #fff;
+        font-family: "Anton", sans-serif; font-size: 64px; color: #fff; text-align: center; line-height: 132px; opacity: 0; }
+      #cta { position: absolute; left: 0; width: 1080px; top: 1160px; text-align: center; opacity: 0; }
+      #cta .box { display: inline-flex; align-items: center; gap: 22px; padding: 22px 40px; border-radius: 999px; background: rgba(0,0,0,0.85);
+        border: 2px solid rgba(61,255,124,0.7); font-family: "Inter", sans-serif; font-weight: 900; font-size: 50px; color: #fff; text-transform: uppercase; }
+      .cap { width: 62px; height: 30px; border-radius: 15px; display: inline-block; }
+      .cap.r { background: linear-gradient(180deg, #ff6b74, #c4000f); box-shadow: 0 0 20px #ff3442; }
+      .cap.b { background: linear-gradient(180deg, #7bb3ff, #0a3fc0); box-shadow: 0 0 20px #3a8bff; }
+      /* legendas palavra a palavra */
+      #caps { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+      .grp { position: absolute; left: 0; width: 1080px; top: 1040px; text-align: center; opacity: 0; visibility: hidden; }
+      .w { display: inline-block; margin: 0 16px; font-family: "Inter", sans-serif; font-weight: 900; font-size: 74px; text-transform: uppercase;
+        color: #fff; -webkit-text-stroke: 3px #000; paint-order: stroke fill; text-shadow: 0 6px 18px rgba(0,0,0,0.9); }
+    </style>
+  </head>
+  <body>
+    <div id="root" data-composition-id="main" data-start="0" data-duration="__DUR__" data-width="1080" data-height="1920">
+      <div id="cam" class="clip" data-start="0" data-duration="__DUR__" data-track-index="0"><img id="plate" src="assets/media/plate.png" alt="" /></div>
+__VIDEOS__
+      <div id="fx" class="clip full" data-start="0" data-duration="__DUR__" data-track-index="2">
+        <div id="tintR" class="full"></div><div id="tintB" class="full"></div>
+        <canvas id="rain" width="540" height="960"></canvas>
+        <div id="shade" class="full"></div><div id="vig" class="full"></div>
+      </div>
+      <div id="gfx" class="clip full" data-start="0" data-duration="__DUR__" data-track-index="3">
+        <div id="title"><span>O que você</span><br /><span>prefere?</span></div>
+        <div id="lblR" class="lbl">Pílula vermelha</div>
+        <div id="lblB" class="lbl">Pílula azul</div>
+        <div id="termR" class="term"><span class="p">&gt; EXECUTANDO</span><span class="scr" data-text="HACKEIA SEU RELÓGIO BIOLÓGICO"></span></div>
+        <div id="termB" class="term"><span class="p">&gt; EXECUTANDO</span><span class="scr" data-text="HACKEIA SEU CÉREBRO"></span></div>
+        <div id="c15" class="card red" style="top: 520px; padding: 40px 0 46px"><div class="big"><span id="n15">0</span> MIN</div><div class="small">de olhos fechados</div></div>
+        <div id="chFis" class="chip r" style="top: 560px"><span>Recuperação física</span></div>
+        <div id="chMen" class="chip r" style="top: 690px"><span>+ mental</span></div>
+        <div id="c8" class="card red" style="top: 520px; padding: 40px 0 46px"><div class="small" style="opacity: 0.8">15 min =</div><div class="big"><span id="n8">0</span>H</div><div class="small">de sono perfeito</div></div>
+        <div id="chPag" class="chip" style="top: 520px"><span>Cada página</span></div>
+        <div id="chIde" class="chip" style="top: 650px"><span>Cada ideia</span></div>
+        <div id="chAno" class="chip" style="top: 780px"><span>Cada anotação</span></div>
+        <div id="cMem" class="card blue" style="top: 560px; padding: 44px 0 50px"><div class="small" style="opacity: 0.8">direto para a</div><div class="big" style="font-size: 120px; line-height: 1.05">MEMÓRIA DE<br />LONGO PRAZO</div></div>
+        <div id="halfR" class="half"><div class="big">+<span id="n30">0</span></div><div class="small">anos a mais<br />acordado</div></div>
+        <div id="halfB" class="half"><div class="big" style="font-size: 150px; line-height: 1.25">SEG.</div><div class="small">para dominar<br />qualquer assunto</div></div>
+        <div id="ou">OU</div>
+        <div id="cta"><div class="box">Comenta <span class="cap r"></span> ou <span class="cap b"></span></div></div>
+        <div id="glitch" class="full"></div><div id="flash" class="full"></div>
+      </div>
+      <div id="caps" class="clip" data-start="0" data-duration="__DUR__" data-track-index="4" data-track-kind="captions"></div>
+    </div>
+    <script>
+      const WORDS = __WORDS__;
+      const DUR = __DUR__;
+      const tl = gsap.timeline({ paused: true });
+      // ---------- câmera virtual sobre a placa (transformOrigin 0 0: pos = escala*p + T)
+      const cam = "#cam";
+      const at = (px, py, s, tx, ty) => ({ x: tx - s * px, y: ty - s * py, scale: s });   // ponto (px,py) da placa vai para (tx,ty)
+      const clampX = (o) => { o.x = Math.min(0, Math.max(1080 - 1080 * o.scale, o.x)); o.y = Math.min(0, Math.max(1920 - 1920 * o.scale, o.y)); return o; };
+      const FACE = [540, 600], RED = [210, 1395], BLUE = [835, 1410];
+      gsap.set(cam, { transformOrigin: "0 0" });
+      tl.fromTo(cam, clampX(at(...FACE, 1.14, 540, 600)), { ...clampX(at(...FACE, 1.0, 540, 600)), duration: 0.55, ease: "power3.out" }, 0)
+        .to(cam, { ...clampX(at(...FACE, 1.05, 540, 600)), duration: 2.0, ease: "sine.inOut" }, 0.6)
+        .to(cam, { ...clampX(at(...RED, 2.2, 540, 1150)), duration: 0.42, ease: "power3.inOut" }, 2.72)
+        .to(cam, { ...clampX(at(...RED, 2.32, 540, 1150)), duration: 1.0, ease: "sine.out" }, 3.14)
+        .set(cam, clampX(at(...FACE, 1.0, 540, 600)), 12.2)
+        .to(cam, { ...clampX(at(...FACE, 1.07, 540, 600)), duration: 1.3, ease: "sine.inOut" }, 12.2)
+        .to(cam, { ...clampX(at(...BLUE, 2.2, 540, 1150)), duration: 0.42, ease: "power3.inOut" }, 13.48)
+        .to(cam, { ...clampX(at(...BLUE, 2.32, 540, 1150)), duration: 1.2, ease: "sine.out" }, 13.9)
+        .set(cam, clampX(at(...FACE, 1.18, 540, 600)), 22.88)
+        .to(cam, { ...clampX(at(...FACE, 1.0, 540, 600)), duration: 0.9, ease: "power3.out" }, 23.7)
+        .to(cam, { ...clampX(at(...FACE, 1.12, 540, 600)), duration: DUR - 24.7, ease: "sine.inOut" }, 24.7);
+      // ---------- B-roll: Ken Burns leve + entrada com zoom
+      document.querySelectorAll("video.broll").forEach((v) => {
+        const s = +v.dataset.start, d = +v.dataset.duration;
+        tl.fromTo(v, { scale: 1.16, opacity: 1 }, { scale: 1.02, duration: d, ease: "power1.out" }, s);
+      });
+      // ---------- tintas por pílula e chuva
+      tl.to("#tintR", { opacity: 1, duration: 0.3 }, 2.72).to("#tintR", { opacity: 0, duration: 0.3 }, 12.15)
+        .to("#tintB", { opacity: 1, duration: 0.3 }, 13.48).to("#tintB", { opacity: 0, duration: 0.3 }, 22.85);
+      const RAIN = [[0, 0.5], [2.6, 0.95], [3.2, 0.25], [12.1, 0.8], [13.3, 0.95], [13.9, 0.25], [22.8, 0.95], [23.9, 0.45], [DUR, 0.55]];
+      RAIN.forEach(([t, o], i) => { if (i) tl.to("#rain", { opacity: o, duration: Math.max(0.15, t - RAIN[i - 1][0]), ease: "sine.inOut" }, RAIN[i - 1][0]); });
+      // ---------- glitch + flash nas viradas
+      [0.0, 2.72, 4.15, 12.15, 13.45, 15.15, 22.85, 23.72].forEach((t) => {
+        tl.fromTo("#glitch", { opacity: 0.9, x: -14 }, { opacity: 0, x: 10, duration: 0.22, ease: "steps(4)", immediateRender: t === 0 }, t);
+        tl.fromTo("#flash", { opacity: 0.55 }, { opacity: 0, duration: 0.18, ease: "power2.out", immediateRender: t === 0 }, t);
+      });
+      // ---------- título do formato
+      tl.fromTo("#title", { scale: 1.35, opacity: 0, y: 0 }, { scale: 1, opacity: 1, duration: 0.32, ease: "back.out(2)" }, 0.02)
+        .to("#title", { y: -450, scale: 0.6, duration: 0.45, ease: "power3.inOut" }, 2.6)
+        .to("#title", { opacity: 0.0, duration: 0.25 }, 4.0)
+        .to("#title", { opacity: 1, duration: 0.25 }, 12.2).to("#title", { opacity: 0, duration: 0.25 }, 15.0)
+        .to("#title", { opacity: 1, y: -450, scale: 0.6, duration: 0.3 }, 22.9);
+      // ---------- rótulos das pílulas
+      const pop = (sel, t0, t1) => { tl.fromTo(sel, { opacity: 0, scale: 0.7, y: 30 }, { opacity: 1, scale: 1, y: 0, duration: 0.35, ease: "back.out(2.2)" }, t0)
+                                        .to(sel, { opacity: 0, y: -20, duration: 0.2, ease: "power2.in" }, t1 - 0.2); };
+      pop("#lblR", 2.95, 4.15); pop("#lblB", 13.75, 15.15);
+      // ---------- terminal "hackeia": letras embaralhadas até resolver (função do tempo, sem aleatório solto)
+      const GL = "アイウエオカキクケコサシスセソ01#$%&*<>/\\=+";
+      const scr = (sel, t0, t1) => {
+        const el = document.querySelector(sel + " .scr"); const txt = el.dataset.text; const o = { p: 0 };
+        tl.fromTo(sel, { opacity: 0, scale: 0.92 }, { opacity: 1, scale: 1, duration: 0.2, ease: "power2.out" }, t0)
+          .fromTo(o, { p: 0 }, { p: 1, duration: 0.65, ease: "none", immediateRender: false, onUpdate: () => {
+              const k = Math.floor(o.p * txt.length); let s = txt.slice(0, k);
+              for (let i = k; i < txt.length; i++) s += txt[i] === " " ? " " : GL[(i * 7 + Math.floor(o.p * 40) * 3) % GL.length];
+              el.textContent = s; } }, t0 + 0.05)
+          .to(sel, { opacity: 0, duration: 0.18 }, t1 - 0.18);
+        el.textContent = "";
+      };
+      scr("#termR", 3.55, 5.7); scr("#termB", 14.5, 16.2);
+      // ---------- cards e contadores
+      const card = (sel, t0, t1) => { tl.fromTo(sel, { opacity: 0, y: 70, scale: 0.94 }, { opacity: 1, y: 0, scale: 1, duration: 0.45, ease: "back.out(1.7)" }, t0)
+                                        .to(sel, { opacity: 0, y: -30, duration: 0.22, ease: "power2.in" }, t1 - 0.22); };
+      const count = (id, to, t0, d) => { const o = { v: 0 }; tl.fromTo(o, { v: 0 }, { v: to, duration: d, ease: "power2.out", immediateRender: false, onUpdate: () => {
+          document.getElementById(id).textContent = Math.round(o.v); } }, t0); };
+      card("#c15", 5.78, 7.5); count("n15", 15, 5.8, 0.6);
+      card("#chFis", 7.9, 9.95); card("#chMen", 9.05, 9.95);
+      card("#c8", 10.08, 12.25); count("n8", 8, 10.1, 0.55);
+      card("#chPag", 18.42, 20.5); card("#chIde", 19.05, 20.5); card("#chAno", 19.65, 20.5);
+      card("#cMem", 21.4, 22.88);
+      tl.fromTo("#halfR", { opacity: 0, x: -120 }, { opacity: 1, x: 0, duration: 0.45, ease: "back.out(1.6)" }, 25.0); count("n30", 30, 25.6, 0.6);
+      tl.fromTo("#ou", { opacity: 0, scale: 0.4 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.5)" }, 28.08);
+      tl.fromTo("#halfB", { opacity: 0, x: 120 }, { opacity: 1, x: 0, duration: 0.45, ease: "back.out(1.6)" }, 28.25);
+      tl.fromTo("#cta", { opacity: 0, y: 40 }, { opacity: 1, y: 0, duration: 0.4, ease: "back.out(2)" }, 29.0)
+        .to("#cta .box", { scale: 1.06, duration: 0.25, yoyo: true, repeat: 2, ease: "sine.inOut" }, 29.5);
+      // ---------- legendas palavra a palavra (2–3 palavras), cor da pílula da vez
+      const colorAt = (t) => t < 2.7 ? "#3dff7c" : t < 13.4 ? "#ff4a55" : t < 23.7 ? "#57a0ff" : t < 27.9 ? "#ff4a55" : t < 30.4 ? "#57a0ff" : "#3dff7c";
+      const caps = document.getElementById("caps"); const groups = []; let cur = [];
+      WORDS.forEach((w, i) => {
+        cur.push(w); const nx = WORDS[i + 1];
+        const endS = /[.?!,]$/.test(w.text) || !nx || nx.start - w.end > 0.35 || cur.length >= 3;
+        if (endS) { groups.push(cur); cur = []; }
+      });
+      groups.forEach((g, gi) => {
+        const div = document.createElement("div"); div.className = "grp"; div.id = "g" + gi;
+        g.forEach((w, wi) => { const s = document.createElement("span"); s.className = "w"; s.id = `g${gi}w${wi}`; s.textContent = w.text.replace(/[.,]$/, ""); div.appendChild(s); });
+        caps.appendChild(div);
+        const t0 = Math.max(0.1, g[0].start - 0.06), nextS = groups[gi + 1] ? groups[gi + 1][0].start - 0.06 : DUR;
+        const t1 = Math.min(nextS, g[g.length - 1].end + 0.35);
+        tl.set(div, { visibility: "visible" }, t0).fromTo(div, { opacity: 0, y: 24, scale: 0.9 }, { opacity: 1, y: 0, scale: 1, duration: 0.12, ease: "back.out(2)" }, t0)
+          .to(div, { opacity: 0, duration: 0.08, ease: "power2.in" }, t1 - 0.08).set(div, { opacity: 0, visibility: "hidden" }, t1);
+        g.forEach((w, wi) => {
+          const sel = `#g${gi}w${wi}`;
+          tl.fromTo(sel, { color: "#ffffff", scale: 1 }, { color: colorAt(w.start), scale: 1.14, duration: 0.08, ease: "power2.out" }, Math.max(t0, w.start))
+            .to(sel, { scale: 1, duration: 0.14, ease: "power2.out" }, Math.max(t0, w.start) + 0.1);
+        });
+      });
+      window.__timelines = window.__timelines || {};
+      window.__timelines["main"] = tl;
+      // ---------- chuva de código: desenhada a partir do tempo (determinística)
+      const cv = document.getElementById("rain"), cx = cv.getContext("2d");
+      const COLS = 34, FS = 16, ROWS = Math.ceil(960 / FS) + 2, CH = "アイウエオカキクケコサシスセソタチツテトナニヌネノハヒフヘホマミムメモヤユヨラリルレロワ0123456789";
+      const hash = (a, b) => { let h = (a * 374761393 + b * 668265263) | 0; h = (h ^ (h >>> 13)) * 1274126177; return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+      function drawRain(t) {
+        cx.clearRect(0, 0, 540, 960); cx.font = `${FS}px "Noto Sans JP", "JetBrains Mono", monospace`; cx.textAlign = "center";
+        for (let c = 0; c < COLS; c++) {
+          const sp = 7 + hash(c, 1) * 16, off = hash(c, 2) * 80, trail = 10 + Math.floor(hash(c, 3) * 18);
+          const head = (t * sp + off) % (ROWS + trail + 10);
+          for (let k = 0; k < trail; k++) {
+            const r = Math.floor(head) - k; if (r < 0 || r > ROWS) continue;
+            const g = CH[Math.floor(hash(c * 131 + r, Math.floor(t * 7 + hash(c, r) * 5)) * CH.length)];
+            const a = k === 0 ? 1 : Math.max(0, 1 - k / trail) * 0.85;
+            cx.fillStyle = k === 0 ? `rgba(220,255,230,${a})` : `rgba(61,255,124,${a})`;
+            cx.save(); cx.translate(c * (540 / COLS) + 8, r * FS); cx.scale(-1, 1); cx.fillText(g, 0, 0); cx.restore();
+          }
+        }
+      }
+      window.addEventListener("hf-seek", (e) => { drawRain(e.detail.time); });
+      document.fonts.ready.then(() => drawRain(0));
+      tl.seek(0);
+    </script>
+  </body>
+</html>
